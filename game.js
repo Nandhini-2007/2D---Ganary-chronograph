@@ -1,161 +1,158 @@
 
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
-
-// Game variables
-let currentLevel = 1;
-let score = 0;
-
-// Player
-const player = {
-    x: 100,
-    y: 430,
-    width: 30,
-    height: 40,
-    speed: 4
-};
-
-// Keyboard controls
-const keys = {};
-
-document.addEventListener("keydown", (e) => {
-    keys[e.key] = true;
-});
-
-document.addEventListener("keyup", (e) => {
-    keys[e.key] = false;
-});
-
-// Draw background
+// Draw detailed grain elevator background
 function drawBackground() {
 
-    ctx.fillStyle = "#b68a52";
+    // Main wall
+    const gradient = ctx.createLinearGradient(0, 0, 0, 550);
+    gradient.addColorStop(0, "#75502f");
+    gradient.addColorStop(1, "#b68a52");
+
+    ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 900, 550);
 
+    // Industrial wall panels
+    ctx.fillStyle = "#63452b";
+
+    for (let x = 0; x < 900; x += 150) {
+        ctx.fillRect(x, 0, 5, 490);
+    }
+
+    // Ceiling beams
+    ctx.fillStyle = "#392719";
+    ctx.fillRect(0, 55, 900, 14);
+    ctx.fillRect(0, 90, 900, 8);
+
+    // Grain silos
+    drawSilo(100, 120, 125, 330);
+    drawSilo(385, 120, 125, 330);
+    drawSilo(670, 120, 125, 330);
+
+    // Metal platforms
+    drawPlatform(230, 310, 155);
+    drawPlatform(510, 310, 160);
+
+    // Connecting pipes
+    drawPipe(225, 175, 160);
+    drawPipe(510, 175, 160);
+
+    // Grain chute
+    ctx.fillStyle = "#d3a34f";
+    ctx.beginPath();
+    ctx.moveTo(250, 350);
+    ctx.lineTo(330, 350);
+    ctx.lineTo(300, 420);
+    ctx.lineTo(280, 420);
+    ctx.closePath();
+    ctx.fill();
+
+    // Warning signs
+    drawWarning(35, 140);
+    drawWarning(835, 140);
+
     // Floor
-    ctx.fillStyle = "#654321";
+    ctx.fillStyle = "#49301e";
     ctx.fillRect(0, 490, 900, 60);
 
-    // Back wall
-    ctx.fillStyle = "#876039";
-    ctx.fillRect(0, 0, 900, 120);
-
-    // Grain elevator structures
-    drawSilo(120, 100, 120, 350);
-    drawSilo(390, 100, 120, 350);
-    drawSilo(660, 100, 120, 350);
-
-    // Conveyor belts
-    ctx.fillStyle = "#49301c";
-    ctx.fillRect(220, 300, 180, 18);
-    ctx.fillRect(500, 300, 180, 18);
-
-    // Ground decoration
     ctx.fillStyle = "#d49b45";
-    ctx.fillRect(0, 470, 900, 20);
+    ctx.fillRect(0, 480, 900, 10);
+
+    // Floor markings
+    ctx.strokeStyle = "#e5bd72";
+    ctx.lineWidth = 3;
+
+    for (let x = 30; x < 900; x += 100) {
+        ctx.beginPath();
+        ctx.moveTo(x, 520);
+        ctx.lineTo(x + 35, 520);
+        ctx.stroke();
+    }
 }
 
-// Draw silo
+// Detailed silo
 function drawSilo(x, y, width, height) {
 
-    ctx.fillStyle = "#a9a18a";
+    // Main silo body
+    const gradient = ctx.createLinearGradient(x, 0, x + width, 0);
+    gradient.addColorStop(0, "#625b4b");
+    gradient.addColorStop(0.5, "#c0b59a");
+    gradient.addColorStop(1, "#6b6251");
+
+    ctx.fillStyle = gradient;
     ctx.fillRect(x, y, width, height);
 
-    ctx.fillStyle = "#756b57";
-    ctx.fillRect(x + 10, y + 10, width - 20, height - 20);
+    // Top cover
+    ctx.fillStyle = "#40382d";
+    ctx.beginPath();
+    ctx.ellipse(x + width / 2, y, width / 2, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    ctx.fillStyle = "#d6b36c";
-    ctx.fillRect(x + 15, y + height - 70,
-                 width - 30, 50);
+    // Grain inside lower section
+    ctx.fillStyle = "#d4a348";
+    ctx.fillRect(x + 12, y + height - 80, width - 24, 65);
 
-    ctx.strokeStyle = "#473b2b";
+    // Metal horizontal divisions
+    ctx.strokeStyle = "#40382d";
+    ctx.lineWidth = 4;
+
+    for (let i = 60; i < height; i += 70) {
+        ctx.beginPath();
+        ctx.moveTo(x, y + i);
+        ctx.lineTo(x + width, y + i);
+        ctx.stroke();
+    }
+
+    // Outline
+    ctx.strokeStyle = "#30271d";
     ctx.lineWidth = 4;
     ctx.strokeRect(x, y, width, height);
 }
 
-// Draw player
-function drawPlayer() {
+// Metal platforms
+function drawPlatform(x, y, width) {
 
-    ctx.fillStyle = "#293b32";
-    ctx.fillRect(
-        player.x,
-        player.y,
-        player.width,
-        player.height
-    );
+    ctx.fillStyle = "#514638";
+    ctx.fillRect(x, y, width, 14);
 
-    ctx.fillStyle = "#f1c27d";
-    ctx.fillRect(
-        player.x + 6,
-        player.y - 12,
-        18,
-        15
-    );
-}
+    ctx.fillStyle = "#b2a18a";
+    ctx.fillRect(x, y, width, 5);
 
-// Player movement
-function updatePlayer() {
+    ctx.strokeStyle = "#29241e";
+    ctx.lineWidth = 2;
 
-    if (keys["ArrowLeft"]) {
-        player.x -= player.speed;
+    for (let i = 0; i < width; i += 20) {
+        ctx.strokeRect(x + i, y, 10, 14);
     }
-
-    if (keys["ArrowRight"]) {
-        player.x += player.speed;
-    }
-
-    if (keys["ArrowUp"]) {
-        player.y -= player.speed;
-    }
-
-    if (keys["ArrowDown"]) {
-        player.y += player.speed;
-    }
-
-    // Screen boundaries
-    player.x = Math.max(
-        0,
-        Math.min(900 - player.width, player.x)
-    );
-
-    player.y = Math.max(
-        0,
-        Math.min(490 - player.height, player.y)
-    );
 }
 
-// Update HUD
-function updateHUD() {
+// Connecting pipes
+function drawPipe(x, y, width) {
 
-    document.getElementById("level").textContent =
-        "LEVEL: " + currentLevel;
+    ctx.fillStyle = "#5d625e";
+    ctx.fillRect(x, y, width, 15);
 
-    document.getElementById("score").textContent =
-        "SCORE: " + score;
+    ctx.fillStyle = "#b8b8a9";
+    ctx.fillRect(x, y, width, 4);
 
-    document.getElementById("status").textContent =
-        "STATUS: PLAYING";
+    ctx.strokeStyle = "#282a27";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, width, 15);
 }
 
-// Main game drawing
-function drawGame() {
+// Warning signs
+function drawWarning(x, y) {
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#f2c14e";
 
-    drawBackground();
-    drawPlayer();
-    updateHUD();
+    ctx.beginPath();
+    ctx.moveTo(x + 20, y);
+    ctx.lineTo(x + 40, y + 35);
+    ctx.lineTo(x, y + 35);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#30271d";
+    ctx.font = "bold 22px Arial";
+    ctx.fillText("!", x + 15, y + 27);
 }
 
-// Game loop
-function gameLoop() {
-
-    updatePlayer();
-    drawGame();
-
-    requestAnimationFrame(gameLoop);
-}
-
-// Start game
-gameLoop();
 
