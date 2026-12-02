@@ -4,18 +4,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Granary Chronograph</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <h1>GRANARY CHRONOGRAPH</h1>
+    <header>
+        <h1>GRANARY CHRONOGRAPH</h1>
+        <p>Synchronize the Grain Relays</p>
+    </header>
 
-    <p>Synchronize the grain relays!</p>
+    <div class="game-info">
+        <span id="level">LEVEL: 1</span>
+        <span id="score">SCORE: 0</span>
+        <span id="status">STATUS: READY</span>
+    </div>
 
-    <canvas id="gameCanvas" width="900" height="550">
-    </canvas>
+    <main>
+        <canvas id="gameCanvas"
+                width="900"
+                height="550">
+        </canvas>
+    </main>
+
+    <footer>
+        <p>Use Arrow Keys to Move | Synchronize the Relays</p>
+    </footer>
 
     <script src="game.js"></script>
+
 </body>
 </html>
+
