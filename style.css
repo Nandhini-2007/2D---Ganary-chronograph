@@ -66,13 +66,19 @@ canvas {
     margin-bottom: 8px;
 }
 
+.controls p {
+    font-size: 14px;
+}
+
 footer {
     margin-top: 20px;
     color: #d5b77b;
     font-size: 14px;
+    letter-spacing: 1px;
 }
 
 @media (max-width: 600px) {
+
     header h1 {
         font-size: 22px;
     }
@@ -80,8 +86,11 @@ footer {
     .game-info {
         gap: 12px;
         font-size: 11px;
+        padding: 10px;
     }
+
 }
+
 
 
 
