@@ -173,3 +173,53 @@ footer {
 }
 
 
+/* Phase 10 - Moving Obstacles */
+
+.level-controls {
+    text-align: center;
+    margin: 20px;
+}
+
+#timer {
+    color: #f4c542;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+#restartButton,
+#level2Button {
+    padding: 12px 25px;
+    margin: 8px;
+    border: none;
+    border-radius: 8px;
+    background: #d69e35;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#restartButton:hover,
+#level2Button:hover {
+    background: #a87520;
+}
+
+#level2Button[hidden] {
+    display: none;
+}
+
+.tutorial-panel {
+    text-align: center;
+    margin: 20px auto;
+    padding: 15px;
+    max-width: 850px;
+    background: #263b35;
+    color: white;
+    border-radius: 10px;
+}
+
+#tutorialText {
+    color: #f4c542;
+    font-weight: bold;
+}
+
