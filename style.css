@@ -6,7 +6,7 @@
 
 body {
     background: #101d17;
-    color: #ffffff;
+    color: white;
     font-family: Arial, sans-serif;
     padding: 20px;
 }
@@ -98,7 +98,7 @@ body {
     font-size: 23px;
 }
 
-/* PROGRESS BARS */
+/* PROGRESS */
 
 .progress-section {
     max-width: 900px;
@@ -162,7 +162,7 @@ body {
     box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4);
 }
 
-/* TUTORIAL */
+/* TUTORIAL AND CONTROLS */
 
 .tutorial-panel,
 .controls-panel {
@@ -186,7 +186,7 @@ body {
     line-height: 1.5;
 }
 
-/* BUTTONS */
+/* GAME BUTTONS */
 
 .level-controls {
     max-width: 900px;
@@ -207,9 +207,30 @@ body {
     transition: 0.2s;
 }
 
-.level-controls button:hover {
+.level-controls button:hover:not(:disabled) {
     background: #f5c45e;
     transform: translateY(-2px);
+}
+
+/* LOCKED LEVEL 2 */
+
+#level2Button:disabled {
+    background: #555555;
+    color: #cccccc;
+    cursor: not-allowed;
+    opacity: 0.7;
+    transform: none;
+}
+
+/* UNLOCKED LEVEL 2 */
+
+#level2Button:not(:disabled) {
+    background: #4caf50;
+    color: white;
+}
+
+#level2Button:not(:disabled):hover {
+    background: #65d879;
 }
 
 /* MOBILE */
