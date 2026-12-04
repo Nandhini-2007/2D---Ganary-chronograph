@@ -92,5 +92,30 @@ footer {
 }
 
 
+.tutorial-panel {
+    max-width: 900px;
+    margin: 20px auto;
+    padding: 18px;
+    background: #49301e;
+    border: 2px solid #d6a653;
+    border-radius: 8px;
+    color: #ffe0a0;
+    line-height: 1.8;
+}
+
+.tutorial-panel h2 {
+    color: #f5d58a;
+    margin-bottom: 8px;
+}
+
+#tutorialInstruction {
+    color: #ffffff;
+}
+
+#tutorialProgress {
+    color: #42e879;
+    font-weight: bold;
+}
+
 
 
