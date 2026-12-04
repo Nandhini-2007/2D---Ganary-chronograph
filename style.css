@@ -118,4 +118,36 @@ footer {
 }
 
 
+.level-controls {
+    margin: 20px auto;
+    padding: 15px;
+    max-width: 900px;
+    background: #49301e;
+    border: 2px solid #d6a653;
+    border-radius: 8px;
+}
+
+#timer {
+    color: #ffe0a0;
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+#restartButton {
+    background: #d6a653;
+    color: #211a12;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#restartButton:hover {
+    background: #f5d58a;
+    transform: scale(1.04);
+}
+
 

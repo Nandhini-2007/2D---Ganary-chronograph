@@ -14,16 +14,18 @@ let beatTimer = 0;
 
 let tutorialStep = 0;
 let synchronizedRelays = 0;
+
 let levelCompleted = false;
+let gameOver = false;
+
+let timeLeft = 120;
+let timerInterval = null;
 
 const keys = {};
 
-// Tutorial stages:
-// 0 = Move player
-// 1 = Synchronize Relay 1
-// 2 = Synchronize Relay 2
-// 3 = Synchronize Relay 3
-// 4 = Tutorial completed
+// ======================================
+// 2. TUTORIAL DETAILS
+// ======================================
 
 const tutorialTitles = [
     "Mission: Enter the grain elevator.",
@@ -42,7 +44,7 @@ const tutorialInstructions = [
 ];
 
 // ======================================
-// 2. PLAYER
+// 3. PLAYER
 // ======================================
 
 const player = {
@@ -58,7 +60,7 @@ const player = {
 };
 
 // ======================================
-// 3. RELAY SWITCHES
+// 4. RELAY SWITCHES
 // ======================================
 
 const switches = [
@@ -95,7 +97,7 @@ const switches = [
 ];
 
 // ======================================
-// 4. UPDATE TUTORIAL PANEL
+// 5. TUTORIAL PANEL
 // ======================================
 
 function updateTutorialPanel() {
@@ -112,7 +114,131 @@ function updateTutorialPanel() {
 }
 
 // ======================================
-// 5. KEYBOARD CONTROLS
+// 6. TIMER SYSTEM
+// ======================================
+
+function startTimer() {
+
+    clearInterval(timerInterval);
+
+    timerInterval = setInterval(function() {
+
+        if (levelCompleted || gameOver) {
+            clearInterval(timerInterval);
+            return;
+        }
+
+        // Start countdown once the tutorial begins.
+        if (tutorialStep === 0) return;
+
+        timeLeft--;
+
+        document.getElementById("timer").textContent =
+            "TIME LEFT: " + timeLeft;
+
+        if (timeLeft <= 0) {
+
+            timeLeft = 0;
+            endGame(false);
+
+        }
+
+    }, 1000);
+
+}
+
+// ======================================
+// 7. WIN / LOSE SYSTEM
+// ======================================
+
+function endGame(won) {
+
+    if (levelCompleted || gameOver) return;
+
+    if (won) {
+
+        levelCompleted = true;
+
+        document.getElementById("status").textContent =
+            "LEVEL 1 COMPLETED!";
+
+        document.getElementById("tutorialTitle").textContent =
+            "LEVEL 1 COMPLETED!";
+
+        document.getElementById("tutorialInstruction").textContent =
+            "Excellent! All three relays are synchronized.";
+
+    } else {
+
+        gameOver = true;
+
+        document.getElementById("status").textContent =
+            "GAME OVER!";
+
+        document.getElementById("tutorialTitle").textContent =
+            "MISSION FAILED!";
+
+        document.getElementById("tutorialInstruction").textContent =
+            "Time ran out. Restart the level and try again.";
+
+    }
+
+    clearInterval(timerInterval);
+
+}
+
+// ======================================
+// 8. RESTART LEVEL
+// ======================================
+
+function restartLevel() {
+
+    score = 0;
+
+    masterBeat = 0;
+    beatTimer = 0;
+
+    tutorialStep = 0;
+    synchronizedRelays = 0;
+
+    levelCompleted = false;
+    gameOver = false;
+
+    timeLeft = 120;
+
+    player.x = 60;
+    player.y = 430;
+    player.direction = "right";
+    player.walking = false;
+    player.frame = 0;
+    player.animationTimer = 0;
+
+    switches.forEach(function(sw) {
+
+        sw.angle = 0;
+        sw.rotations = 0;
+        sw.synchronized = false;
+
+    });
+
+    Object.keys(keys).forEach(function(key) {
+        keys[key] = false;
+    });
+
+    document.getElementById("status").textContent =
+        "STATUS: READY";
+
+    document.getElementById("timer").textContent =
+        "TIME LEFT: 120";
+
+    updateTutorialPanel();
+
+    startTimer();
+
+}
+
+// ======================================
+// 9. KEYBOARD CONTROLS
 // ======================================
 
 document.addEventListener("keydown", function(e) {
@@ -138,10 +264,12 @@ document.addEventListener("keyup", function(e) {
 });
 
 // ======================================
-// 6. MOUSE CONTROLS
+// 10. MOUSE CONTROLS
 // ======================================
 
 canvas.addEventListener("click", function(event) {
+
+    if (levelCompleted || gameOver) return;
 
     const rect = canvas.getBoundingClientRect();
 
@@ -167,34 +295,36 @@ canvas.addEventListener("click", function(event) {
 });
 
 // ======================================
-// 7. ACTIVATE RELAY
+// 11. ACTIVATE RELAY
 // ======================================
 
 function activateSwitch(index) {
 
-    if (levelCompleted) return;
+    if (levelCompleted || gameOver) return;
 
-    // The player must move before using relays.
     if (tutorialStep === 0) {
+
         document.getElementById("status").textContent =
             "MOVE RIGHT TO START THE TUTORIAL";
+
         return;
+
     }
 
-    // Only the current tutorial relay can be used.
     if (index !== tutorialStep - 1) {
 
         document.getElementById("status").textContent =
             "FOLLOW THE TUTORIAL INSTRUCTIONS";
 
         return;
+
     }
 
     const sw = switches[index];
 
     if (sw.synchronized) return;
 
-    // Rotate dial by 45 degrees.
+    // Rotate by 45 degrees.
     sw.angle = (sw.angle + Math.PI / 4) % (Math.PI * 2);
 
     sw.rotations++;
@@ -212,16 +342,11 @@ function activateSwitch(index) {
 
         tutorialStep++;
 
-        if (tutorialStep >= 4) {
-
-            levelCompleted = true;
-
-            document.getElementById("status").textContent =
-                "LEVEL 1 COMPLETED!";
-
-        }
-
         updateTutorialPanel();
+
+        if (tutorialStep === 4) {
+            endGame(true);
+        }
 
     } else {
 
@@ -233,7 +358,7 @@ function activateSwitch(index) {
 }
 
 // ======================================
-// 8. CHECK RELAY SYNCHRONIZATION
+// 12. CHECK SYNCHRONIZATION
 // ======================================
 
 function checkRelaySynchronization() {
@@ -252,7 +377,7 @@ function checkRelaySynchronization() {
 }
 
 // ======================================
-// 9. MASTER BEAT
+// 13. MASTER BEAT
 // ======================================
 
 function updateMasterBeat() {
@@ -314,7 +439,7 @@ function drawMasterBeat() {
 }
 
 // ======================================
-// 10. BACKGROUND
+// 14. BACKGROUND
 // ======================================
 
 function drawBackground() {
@@ -327,31 +452,26 @@ function drawBackground() {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 900, 550);
 
-    // Wall panels
     ctx.fillStyle = "#63452b";
 
     for (let x = 0; x < 900; x += 150) {
         ctx.fillRect(x, 0, 5, 490);
     }
 
-    // Ceiling beams
     ctx.fillStyle = "#392719";
     ctx.fillRect(0, 55, 900, 14);
     ctx.fillRect(0, 90, 900, 8);
 
-    // Three grain silos
     drawSilo(100, 120, 125, 330);
     drawSilo(385, 120, 125, 330);
     drawSilo(670, 120, 125, 330);
 
-    // Platforms and pipes
     drawPlatform(230, 310, 155);
     drawPlatform(510, 310, 160);
 
     drawPipe(225, 175, 160);
     drawPipe(510, 175, 160);
 
-    // Grain chute
     ctx.fillStyle = "#d3a34f";
 
     ctx.beginPath();
@@ -362,18 +482,15 @@ function drawBackground() {
     ctx.closePath();
     ctx.fill();
 
-    // Warning signs
     drawWarning(35, 140);
     drawWarning(835, 140);
 
-    // Floor
     ctx.fillStyle = "#49301e";
     ctx.fillRect(0, 490, 900, 60);
 
     ctx.fillStyle = "#d49b45";
     ctx.fillRect(0, 480, 900, 10);
 
-    // Floor markings
     ctx.strokeStyle = "#e5bd72";
     ctx.lineWidth = 3;
 
@@ -389,14 +506,12 @@ function drawBackground() {
 }
 
 // ======================================
-// 11. SILO
+// 15. SILO
 // ======================================
 
 function drawSilo(x, y, width, height) {
 
-    const gradient = ctx.createLinearGradient(
-        x, 0, x + width, 0
-    );
+    const gradient = ctx.createLinearGradient(x, 0, x + width, 0);
 
     gradient.addColorStop(0, "#625b4b");
     gradient.addColorStop(0.5, "#c0b59a");
@@ -405,18 +520,15 @@ function drawSilo(x, y, width, height) {
     ctx.fillStyle = gradient;
     ctx.fillRect(x, y, width, height);
 
-    // Top cover
     ctx.fillStyle = "#40382d";
 
     ctx.beginPath();
     ctx.ellipse(x + width / 2, y, width / 2, 22, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Grain
     ctx.fillStyle = "#d4a348";
     ctx.fillRect(x + 12, y + height - 80, width - 24, 65);
 
-    // Horizontal divisions
     ctx.strokeStyle = "#40382d";
     ctx.lineWidth = 4;
 
@@ -436,7 +548,7 @@ function drawSilo(x, y, width, height) {
 }
 
 // ======================================
-// 12. PLATFORM
+// 16. PLATFORM
 // ======================================
 
 function drawPlatform(x, y, width) {
@@ -456,7 +568,7 @@ function drawPlatform(x, y, width) {
 }
 
 // ======================================
-// 13. PIPE
+// 17. PIPE
 // ======================================
 
 function drawPipe(x, y, width) {
@@ -473,7 +585,7 @@ function drawPipe(x, y, width) {
 }
 
 // ======================================
-// 14. WARNING SIGN
+// 18. WARNING SIGN
 // ======================================
 
 function drawWarning(x, y) {
@@ -494,7 +606,7 @@ function drawWarning(x, y) {
 }
 
 // ======================================
-// 15. DRAW RELAY SWITCH
+// 19. RELAY SWITCH
 // ======================================
 
 function drawSwitch(sw) {
@@ -502,7 +614,6 @@ function drawSwitch(sw) {
     ctx.save();
     ctx.translate(sw.x, sw.y);
 
-    // Outer circle
     ctx.beginPath();
     ctx.arc(0, 0, sw.radius + 7, 0, Math.PI * 2);
 
@@ -513,7 +624,6 @@ function drawSwitch(sw) {
     ctx.lineWidth = 5;
     ctx.stroke();
 
-    // Inner dial
     ctx.beginPath();
     ctx.arc(0, 0, sw.radius, 0, Math.PI * 2);
 
@@ -524,22 +634,13 @@ function drawSwitch(sw) {
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    // Dial markings
     for (let i = 0; i < 12; i++) {
 
         const angle = i * Math.PI / 6;
 
         ctx.beginPath();
-
-        ctx.moveTo(
-            Math.cos(angle) * 23,
-            Math.sin(angle) * 23
-        );
-
-        ctx.lineTo(
-            Math.cos(angle) * 30,
-            Math.sin(angle) * 30
-        );
+        ctx.moveTo(Math.cos(angle) * 23, Math.sin(angle) * 23);
+        ctx.lineTo(Math.cos(angle) * 30, Math.sin(angle) * 30);
 
         ctx.strokeStyle = "#49301e";
         ctx.lineWidth = 3;
@@ -575,7 +676,6 @@ function drawSwitch(sw) {
 
     ctx.restore();
 
-    // Center point
     ctx.beginPath();
     ctx.arc(0, 0, 5, 0, Math.PI * 2);
 
@@ -584,7 +684,6 @@ function drawSwitch(sw) {
 
     ctx.restore();
 
-    // Relay label
     ctx.fillStyle = "#fff0c2";
     ctx.font = "bold 13px Arial";
     ctx.textAlign = "center";
@@ -604,7 +703,7 @@ function drawSwitches() {
 }
 
 // ======================================
-// 16. PLAYER DESIGN
+// 20. PLAYER DESIGN
 // ======================================
 
 function drawPlayer() {
@@ -615,73 +714,35 @@ function drawPlayer() {
         ? Math.sin(player.frame) * 2
         : 0;
 
-    // Shadow
     ctx.fillStyle = "rgba(0,0,0,0.3)";
 
     ctx.beginPath();
-    ctx.ellipse(
-        player.x + 15,
-        player.y + 43,
-        17,
-        5,
-        0,
-        0,
-        Math.PI * 2
-    );
+    ctx.ellipse(player.x + 15, player.y + 43, 17, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Legs
     ctx.fillStyle = "#263d32";
 
-    ctx.fillRect(
-        player.x + 5,
-        player.y + 25 + bounce,
-        8,
-        14
-    );
+    ctx.fillRect(player.x + 5, player.y + 25 + bounce, 8, 14);
+    ctx.fillRect(player.x + 18, player.y + 25 - bounce, 8, 14);
 
-    ctx.fillRect(
-        player.x + 18,
-        player.y + 25 - bounce,
-        8,
-        14
-    );
-
-    // Boots
     ctx.fillStyle = "#30251c";
 
-    ctx.fillRect(
-        player.x + 3,
-        player.y + 36 + bounce,
-        11,
-        5
-    );
+    ctx.fillRect(player.x + 3, player.y + 36 + bounce, 11, 5);
+    ctx.fillRect(player.x + 17, player.y + 36 - bounce, 11, 5);
 
-    ctx.fillRect(
-        player.x + 17,
-        player.y + 36 - bounce,
-        11,
-        5
-    );
-
-    // Body
     ctx.fillStyle = "#365b42";
     ctx.fillRect(player.x + 3, player.y + 12, 25, 20);
 
-    // Safety vest
     ctx.fillStyle = "#e2a83b";
     ctx.fillRect(player.x + 10, player.y + 13, 10, 17);
 
-    // Head
     ctx.fillStyle = "#d9a16d";
     ctx.fillRect(player.x + 8, player.y, 16, 14);
 
-    // Helmet
     ctx.fillStyle = "#e9bd32";
     ctx.fillRect(player.x + 5, player.y - 5, 22, 6);
     ctx.fillRect(player.x + 9, player.y - 10, 14, 6);
 
-    // Eye
     ctx.fillStyle = "#241a12";
 
     if (player.direction === "right") {
@@ -695,7 +756,7 @@ function drawPlayer() {
 }
 
 // ======================================
-// 17. PLAYER MOVEMENT
+// 21. PLAYER MOVEMENT
 // ======================================
 
 function updatePlayer() {
@@ -724,7 +785,6 @@ function updatePlayer() {
         player.walking = true;
     }
 
-    // Animation
     if (player.walking) {
 
         player.animationTimer++;
@@ -736,7 +796,6 @@ function updatePlayer() {
 
     }
 
-    // Screen boundaries
     player.x = Math.max(
         5,
         Math.min(canvas.width - player.width - 5, player.x)
@@ -747,7 +806,6 @@ function updatePlayer() {
         Math.min(canvas.height - player.height - 60, player.y)
     );
 
-    // Tutorial starts after the player moves right.
     if (tutorialStep === 0 && player.x >= 140) {
 
         tutorialStep = 1;
@@ -762,7 +820,7 @@ function updatePlayer() {
 }
 
 // ======================================
-// 18. HUD
+// 22. HUD
 // ======================================
 
 function updateHUD() {
@@ -773,52 +831,78 @@ function updateHUD() {
     document.getElementById("score").textContent =
         "SCORE: " + score;
 
+    document.getElementById("timer").textContent =
+        "TIME LEFT: " + timeLeft;
+
 }
 
 // ======================================
-// 19. DRAW LEVEL COMPLETION
+// 23. WIN / LOSE OVERLAY
 // ======================================
 
-function drawCompletionMessage() {
+function drawEndScreen() {
 
-    if (!levelCompleted) return;
+    if (!levelCompleted && !gameOver) return;
 
     ctx.save();
 
     ctx.fillStyle = "rgba(0,0,0,0.82)";
-    ctx.fillRect(160, 190, 580, 150);
+    ctx.fillRect(150, 175, 600, 190);
 
-    ctx.fillStyle = "#5cff91";
-    ctx.font = "bold 30px Arial";
     ctx.textAlign = "center";
 
-    ctx.fillText(
-        "LEVEL 1 COMPLETED!",
-        450,
-        245
-    );
+    if (levelCompleted) {
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "18px Arial";
+        ctx.fillStyle = "#5cff91";
+        ctx.font = "bold 32px Arial";
 
-    ctx.fillText(
-        "All three relays are synchronized.",
-        450,
-        280
-    );
+        ctx.fillText("LEVEL 1 COMPLETED!", 450, 240);
 
-    ctx.fillText(
-        "Final Score: " + score,
-        450,
-        310
-    );
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "18px Arial";
+
+        ctx.fillText(
+            "All three relays are synchronized!",
+            450,
+            280
+        );
+
+        ctx.fillText(
+            "Final Score: " + score,
+            450,
+            315
+        );
+
+    } else {
+
+        ctx.fillStyle = "#ff5555";
+        ctx.font = "bold 36px Arial";
+
+        ctx.fillText("GAME OVER!", 450, 240);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "18px Arial";
+
+        ctx.fillText(
+            "Time is over! Try again.",
+            450,
+            280
+        );
+
+        ctx.fillText(
+            "Press Restart Level below.",
+            450,
+            315
+        );
+
+    }
 
     ctx.restore();
 
 }
 
 // ======================================
-// 20. MAIN DRAW FUNCTION
+// 24. DRAW GAME
 // ======================================
 
 function drawGame() {
@@ -833,19 +917,19 @@ function drawGame() {
 
     drawPlayer();
 
-    drawCompletionMessage();
+    drawEndScreen();
 
     updateHUD();
 
 }
 
 // ======================================
-// 21. GAME LOOP
+// 25. GAME LOOP
 // ======================================
 
 function gameLoop() {
 
-    if (!levelCompleted) {
+    if (!levelCompleted && !gameOver) {
 
         updatePlayer();
 
@@ -860,12 +944,15 @@ function gameLoop() {
 }
 
 // ======================================
-// 22. START GAME
+// 26. START GAME
 // ======================================
 
 updateTutorialPanel();
 
+startTimer();
+
 gameLoop();
+
 
 
 
