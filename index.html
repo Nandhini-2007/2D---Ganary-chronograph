@@ -16,39 +16,85 @@
             <p>Synchronize the relays. Avoid the obstacles. Beat the clock!</p>
         </header>
 
+        <!-- PHASE 13: HUD -->
         <section class="game-info">
-            <p id="level">LEVEL: 1</p>
-            <p id="score">SCORE: 0</p>
-            <p id="status">STATUS: READY</p>
-            <p id="timer">TIME LEFT: 120</p>
+
+            <div class="hud-card">
+                <span class="hud-label">LEVEL</span>
+                <strong id="level">LEVEL: 1</strong>
+            </div>
+
+            <div class="hud-card">
+                <span class="hud-label">SCORE</span>
+                <strong id="score">SCORE: 0</strong>
+            </div>
+
+            <div class="hud-card">
+                <span class="hud-label">TIME LEFT</span>
+                <strong id="timer">TIME LEFT: 120</strong>
+
+                <div class="progress-track">
+                    <div id="timerBar" class="progress-fill"></div>
+                </div>
+            </div>
+
+            <div class="hud-card">
+                <span class="hud-label">RELAY PROGRESS</span>
+                <strong id="relayCount">0 / 3</strong>
+
+                <div class="progress-track">
+                    <div id="relayBar" class="progress-fill"></div>
+                </div>
+            </div>
+
         </section>
 
+        <!-- STATUS PANEL -->
+        <section class="status-panel">
+            <p id="status">STATUS: READY</p>
+            <p id="empStatus">EMP: INACTIVE</p>
+        </section>
+
+        <!-- GAME CANVAS -->
         <canvas id="gameCanvas" width="900" height="550"></canvas>
 
+        <!-- TUTORIAL PANEL -->
         <section class="tutorial-panel">
             <h2 id="tutorialTitle">LEVEL 1 - TUTORIAL ROOM</h2>
-            <p id="tutorialText">Move your worker to begin.</p>
-            <p id="tutorialProgress">Tutorial Progress: 0 / 3</p>
+
+            <p id="tutorialText">
+                Move your worker to begin.
+            </p>
+
+            <p id="tutorialProgress">
+                Tutorial Progress: 0 / 3
+            </p>
         </section>
 
+        <!-- CONTROLS -->
         <section class="controls-panel">
             <h3>CONTROLS</h3>
+
             <p>Move: W A S D or Arrow Keys</p>
             <p>Select relay: Mouse movement</p>
             <p>Activate relay: Mouse Click or Spacebar</p>
             <p>Quick select: Keys 1, 2, 3</p>
         </section>
 
+        <!-- GAME BUTTONS -->
         <section class="level-controls">
-            <button id="restartButton" onclick="restartLevel()">
+
+            <button id="restartButton">
                 RESTART LEVEL
             </button>
 
-            <button id="level2Button" onclick="startLevel2()" hidden>
+            <button id="level2Button" hidden>
                 START LEVEL 2
             </button>
+
         </section>
 
+        <!-- FOOTER -->
         <footer>
             <p>Granary Chronograph | 2D HTML5 Canvas Game</p>
         </footer>
@@ -56,8 +102,10 @@
     </div>
 
     <script src="game.js"></script>
+
 </body>
 </html>
+
 
 
 
