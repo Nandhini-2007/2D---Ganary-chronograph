@@ -1,14 +1,14 @@
 
-// ==================================================
+// ======================================================
 // GRANARY CHRONOGRAPH
-// PHASE 13 - HUD AND GAME UI
-// ==================================================
+// PHASE 14 - TESTING AND POLISH
+// ======================================================
 
 // CANVAS
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-// HTML ELEMENTS
+// HUD ELEMENTS
 const levelText = document.getElementById("level");
 const scoreText = document.getElementById("score");
 const statusText = document.getElementById("status");
@@ -19,16 +19,19 @@ const relayCount = document.getElementById("relayCount");
 const relayBar = document.getElementById("relayBar");
 const empStatus = document.getElementById("empStatus");
 
+// TUTORIAL ELEMENTS
 const tutorialTitle = document.getElementById("tutorialTitle");
 const tutorialText = document.getElementById("tutorialText");
 const tutorialProgress = document.getElementById("tutorialProgress");
 
+// BUTTONS
+const pauseButton = document.getElementById("pauseButton");
 const restartButton = document.getElementById("restartButton");
 const level2Button = document.getElementById("level2Button");
 
-// ==================================================
+// ======================================================
 // GAME VARIABLES
-// ==================================================
+// ======================================================
 
 let currentLevel = 1;
 let score = 0;
@@ -37,30 +40,37 @@ let timeLeft = 120;
 let gameRunning = true;
 let gameWon = false;
 let gameOver = false;
+let isPaused = false;
 
 let tutorialStarted = false;
 let tutorialStep = 0;
 
 let selectedRelay = -1;
 let lastUsedSwitch = -1;
+let empLockedRelay = -1;
 
 let timerAccumulator = 0;
+let previousFrameTime = 0;
+let invulnerabilityTime = 0;
 
-// ==================================================
+let mouseX = 0;
+let mouseY = 0;
+
+// ======================================================
 // PLAYER
-// ==================================================
+// ======================================================
 
 const player = {
     x: 60,
     y: 430,
     width: 30,
     height: 38,
-    speed: 4
+    speed: 240
 };
 
-// ==================================================
+// ======================================================
 // KEYBOARD CONTROLS
-// ==================================================
+// ======================================================
 
 const keys = {
     ArrowUp: false,
@@ -73,16 +83,16 @@ const keys = {
     d: false
 };
 
-// ==================================================
+// ======================================================
 // RELAYS AND OBSTACLES
-// ==================================================
+// ======================================================
 
 let switches = [];
 let obstacles = [];
 
-// ==================================================
+// ======================================================
 // EMP VARIABLES
-// ==================================================
+// ======================================================
 
 let empWarning = false;
 let empActive = false;
@@ -91,13 +101,9 @@ let empWarningTimer = 0;
 let empTimer = 0;
 let empCooldown = 12;
 
-// MOUSE
-let mouseX = 0;
-let mouseY = 0;
-
-// ==================================================
-// INITIALIZATION
-// ==================================================
+// ======================================================
+// INITIALIZE GAME
+// ======================================================
 
 function initializeGame() {
 
@@ -110,6 +116,7 @@ function initializeGame() {
     canvas.addEventListener("mouseleave", handleMouseLeave);
     canvas.addEventListener("click", handleMouseClick);
 
+    pauseButton.addEventListener("click", togglePause);
     restartButton.addEventListener("click", restartLevel);
     level2Button.addEventListener("click", startLevel2);
 
@@ -118,9 +125,21 @@ function initializeGame() {
     requestAnimationFrame(gameLoop);
 }
 
-// ==================================================
+// ======================================================
+// RESET KEYBOARD
+// ======================================================
+
+function resetKeys() {
+
+    Object.keys(keys).forEach(key => {
+        keys[key] = false;
+    });
+
+}
+
+// ======================================================
 // LEVEL 1
-// ==================================================
+// ======================================================
 
 function createLevel1() {
 
@@ -133,6 +152,7 @@ function createLevel1() {
     gameRunning = true;
     gameWon = false;
     gameOver = false;
+    isPaused = false;
 
     tutorialStarted = false;
     tutorialStep = 0;
@@ -177,10 +197,16 @@ function createLevel1() {
 
     selectedRelay = -1;
     lastUsedSwitch = -1;
+    invulnerabilityTime = 0;
+
+    resetKeys();
 
     level2Button.hidden = true;
+    pauseButton.disabled = false;
+    pauseButton.textContent = "PAUSE GAME";
 
-    tutorialTitle.textContent = "LEVEL 1 - TUTORIAL ROOM";
+    tutorialTitle.textContent =
+        "LEVEL 1 - TUTORIAL ROOM";
 
     tutorialText.textContent =
         "Move your worker to the right to begin.";
@@ -191,11 +217,12 @@ function createLevel1() {
     statusText.textContent = "STATUS: READY";
 
     updateUI();
+
 }
 
-// ==================================================
+// ======================================================
 // LEVEL 2
-// ==================================================
+// ======================================================
 
 function startLevel2() {
 
@@ -208,6 +235,7 @@ function startLevel2() {
     gameRunning = true;
     gameWon = false;
     gameOver = false;
+    isPaused = false;
 
     tutorialStarted = true;
     tutorialStep = 0;
@@ -253,7 +281,7 @@ function startLevel2() {
             y: 330,
             width: 65,
             height: 65,
-            speed: 2,
+            speed: 120,
             direction: 1
         },
 
@@ -262,7 +290,7 @@ function startLevel2() {
             y: 120,
             width: 65,
             height: 65,
-            speed: 2.5,
+            speed: 150,
             direction: -1
         }
 
@@ -272,8 +300,13 @@ function startLevel2() {
 
     selectedRelay = -1;
     lastUsedSwitch = -1;
+    invulnerabilityTime = 1.5;
+
+    resetKeys();
 
     level2Button.hidden = true;
+    pauseButton.disabled = false;
+    pauseButton.textContent = "PAUSE GAME";
 
     tutorialTitle.textContent =
         "LEVEL 2 - HIGH PRESSURE FINALE";
@@ -288,11 +321,12 @@ function startLevel2() {
         "STATUS: LEVEL 2 STARTED";
 
     updateUI();
+
 }
 
-// ==================================================
+// ======================================================
 // RESET EMP
-// ==================================================
+// ======================================================
 
 function resetEMP() {
 
@@ -303,43 +337,65 @@ function resetEMP() {
     empTimer = 0;
     empCooldown = 12;
 
+    empLockedRelay = -1;
+
     switches.forEach(relay => {
         relay.locked = false;
     });
-}
 
-// ==================================================
-// KEYBOARD INPUT
-// ==================================================
+}
 
 function handleKeyDown(event) {
 
-    const key = event.key.toLowerCase();
+    const key = event.key;
+    const lowerKey = key.toLowerCase();
 
     if (key in keys) {
         keys[key] = true;
         event.preventDefault();
     }
 
-    if (key === " ") {
+    if (["w", "a", "s", "d"].includes(lowerKey)) {
+        keys[lowerKey] = true;
+    }
 
+    if (lowerKey === "p" && !event.repeat) {
+        event.preventDefault();
+        togglePause();
+        return;
+    }
+
+    if (key === " ") {
         event.preventDefault();
 
         if (!event.repeat) {
             activateNearestRelay();
         }
-
     }
 
-    if (key === "1") selectRelay(0);
-    if (key === "2") selectRelay(1);
-    if (key === "3") selectRelay(2);
+    if (lowerKey === "1") selectRelay(0);
+    if (lowerKey === "2") selectRelay(1);
+    if (lowerKey === "3") selectRelay(2);
 
     if (
-        key === "enter" &&
+        lowerKey === "enter" &&
         (gameOver || gameWon)
     ) {
         restartLevel();
+    }
+}
+
+function handleKeyUp(event) {
+
+    const key = event.key;
+    const lowerKey = key.toLowerCase();
+
+    if (key in keys) {
+        keys[key] = false;
+    }
+
+    if (["w", "a", "s", "d"].includes(lowerKey)) {
+        keys[lowerKey] = false;
     }
 }
 
@@ -350,15 +406,45 @@ function handleKeyUp(event) {
     if (key in keys) {
         keys[key] = false;
     }
+
 }
 
-// ==================================================
+// ======================================================
+// PAUSE AND RESUME
+// ======================================================
+
+function togglePause() {
+
+    if (!gameRunning || gameWon || gameOver) return;
+
+    isPaused = !isPaused;
+
+    resetKeys();
+
+    if (isPaused) {
+
+        pauseButton.textContent = "RESUME GAME";
+        statusText.textContent = "STATUS: GAME PAUSED";
+
+    } else {
+
+        pauseButton.textContent = "PAUSE GAME";
+        statusText.textContent = "STATUS: GAME RESUMED";
+
+        // Avoid a large time jump after resuming
+        previousFrameTime = 0;
+
+    }
+
+}
+
+// ======================================================
 // PLAYER MOVEMENT
-// ==================================================
+// ======================================================
 
-function updatePlayer() {
+function updatePlayer(deltaTime) {
 
-    if (!gameRunning) return;
+    if (!gameRunning || isPaused) return;
 
     let dx = 0;
     let dy = 0;
@@ -369,7 +455,7 @@ function updatePlayer() {
     if (keys.ArrowLeft || keys.a) dx--;
     if (keys.ArrowRight || keys.d) dx++;
 
-    // DIAGONAL MOVEMENT
+    // NORMALIZE DIAGONAL MOVEMENT
     if (dx !== 0 && dy !== 0) {
 
         dx *= Math.SQRT1_2;
@@ -377,8 +463,8 @@ function updatePlayer() {
 
     }
 
-    player.x += dx * player.speed;
-    player.y += dy * player.speed;
+    player.x += dx * player.speed * deltaTime;
+    player.y += dy * player.speed * deltaTime;
 
     // CANVAS BOUNDARIES
     player.x = Math.max(
@@ -407,15 +493,16 @@ function updatePlayer() {
             "STATUS: TUTORIAL STARTED";
 
     }
+
 }
 
-// ==================================================
-// RELAY SELECTION
-// ==================================================
+// ======================================================
+// SELECT RELAY
+// ======================================================
 
 function selectRelay(index) {
 
-    if (!gameRunning || !switches[index]) return;
+    if (!gameRunning || isPaused || !switches[index]) return;
 
     if (
         switches[index].synchronized ||
@@ -426,17 +513,19 @@ function selectRelay(index) {
             "STATUS: RELAY UNAVAILABLE";
 
         return;
+
     }
 
     selectedRelay = index;
 
     statusText.textContent =
         "STATUS: RELAY " + (index + 1) + " SELECTED";
+
 }
 
-// ==================================================
+// ======================================================
 // FIND NEAREST RELAY
-// ==================================================
+// ======================================================
 
 function findNearestRelay() {
 
@@ -462,15 +551,16 @@ function findNearestRelay() {
     });
 
     return nearest;
+
 }
 
-// ==================================================
-// SPACEBAR ACTIVATION
-// ==================================================
+// ======================================================
+// SPACEBAR RELAY ACTIVATION
+// ======================================================
 
 function activateNearestRelay() {
 
-    if (!gameRunning) return;
+    if (!gameRunning || isPaused) return;
 
     let index = selectedRelay;
 
@@ -495,15 +585,16 @@ function activateNearestRelay() {
             "STATUS: SELECT A RELAY";
 
     }
+
 }
 
-// ==================================================
-// RELAY ACTIVATION
-// ==================================================
+// ======================================================
+// ACTIVATE RELAY
+// ======================================================
 
 function activateSwitch(index) {
 
-    if (!gameRunning) return;
+    if (!gameRunning || isPaused) return;
 
     const relay = switches[index];
 
@@ -515,6 +606,7 @@ function activateSwitch(index) {
             "STATUS: RELAY LOCKED BY EMP";
 
         return;
+
     }
 
     // LEVEL 1 ORDER CHECK
@@ -526,6 +618,7 @@ function activateSwitch(index) {
                 "STATUS: MOVE RIGHT FIRST";
 
             return;
+
         }
 
         if (index !== tutorialStep) {
@@ -534,21 +627,21 @@ function activateSwitch(index) {
                 "STATUS: FOLLOW THE RELAY ORDER";
 
             return;
+
         }
 
     }
 
     selectedRelay = index;
-
     lastUsedSwitch = index;
+
+    // ROTATE HAND BY 45 DEGREES
+    relay.angle = (relay.angle + Math.PI / 4) % (Math.PI * 2);
+
+    score += 10;
 
     statusText.textContent =
         "STATUS: ACTIVATING RELAY " + (index + 1);
-
-    // ROTATE RELAY HAND BY 45 DEGREES
-    relay.angle += Math.PI / 4;
-
-    score += 10;
 
     // CHECK SYNCHRONIZATION
     if (isRelaySynchronized(relay)) {
@@ -568,9 +661,7 @@ function activateSwitch(index) {
             tutorialProgress.textContent =
                 "Tutorial Progress: " + tutorialStep + " / 3";
 
-        }
-
-        if (currentLevel === 2) {
+        } else {
 
             tutorialProgress.textContent =
                 "Relays synchronized: " +
@@ -585,34 +676,38 @@ function activateSwitch(index) {
 
     updateUI();
 
+    // WIN CONDITION
     if (getCompletedRelays() === 3) {
-
         endGame(true);
-
     }
+
 }
 
-// ==================================================
-// CHECK RELAY ANGLE
-// ==================================================
+// ======================================================
+// CHECK RELAY SYNCHRONIZATION
+// ======================================================
 
 function isRelaySynchronized(relay) {
+
+    const fullCircle = Math.PI * 2;
 
     const difference = Math.abs(
         relay.angle - relay.targetAngle
     );
 
-    const normalizedDifference = Math.min(
-        difference % (Math.PI * 2),
-        (Math.PI * 2) - (difference % (Math.PI * 2))
-    );
+    const normalizedDifference =
+        Math.min(
+            difference % fullCircle,
+            fullCircle - (difference % fullCircle)
+        );
 
     return normalizedDifference < 0.01;
+
 }
 
-// ==================================================
+// ======================================================
 // COMPLETED RELAYS
-// ==================================================
+// ======================================================
 
 function getCompletedRelays() {
 
@@ -622,9 +717,9 @@ function getCompletedRelays() {
 
 }
 
-// ==================================================
+// ======================================================
 // MOUSE CONTROLS
-// ==================================================
+// ======================================================
 
 function handleMouseMove(event) {
 
@@ -637,6 +732,8 @@ function handleMouseMove(event) {
     mouseY =
         (event.clientY - rect.top) *
         (canvas.height / rect.height);
+
+    if (!gameRunning || isPaused) return;
 
     selectedRelay = -1;
 
@@ -658,6 +755,7 @@ function handleMouseMove(event) {
         }
 
     });
+
 }
 
 function handleMouseLeave() {
@@ -668,29 +766,30 @@ function handleMouseLeave() {
 
 function handleMouseClick() {
 
-    if (!gameRunning) return;
+    if (!gameRunning || isPaused) return;
 
     if (selectedRelay !== -1) {
-
         activateSwitch(selectedRelay);
-
     }
 
 }
 
-// ==================================================
+// ======================================================
 // MOVING OBSTACLES
-// ==================================================
+// ======================================================
 
-function updateObstacles() {
+function updateObstacles(deltaTime) {
 
-    if (currentLevel !== 2 || !gameRunning) return;
+    if (currentLevel !== 2 || !gameRunning || isPaused) return;
 
     obstacles.forEach(obstacle => {
 
         obstacle.x +=
-            obstacle.speed * obstacle.direction;
+            obstacle.speed *
+            obstacle.direction *
+            deltaTime;
 
+        // REVERSE AT BOUNDARIES
         if (
             obstacle.x < 100 ||
             obstacle.x + obstacle.width > 850
@@ -698,17 +797,35 @@ function updateObstacles() {
 
             obstacle.direction *= -1;
 
+            obstacle.x = Math.max(
+                100,
+                Math.min(
+                    850 - obstacle.width,
+                    obstacle.x
+                )
+            );
+
         }
 
-        // COLLISION DETECTION
-        if (
+        // SMALLER PLAYER COLLISION BOX
+        const playerLeft = player.x + 5;
+        const playerRight = player.x + player.width - 5;
+        const playerTop = player.y + 5;
+        const playerBottom = player.y + player.height - 3;
 
-            player.x < obstacle.x + obstacle.width &&
-            player.x + player.width > obstacle.x &&
-            player.y < obstacle.y + obstacle.height &&
-            player.y + player.height > obstacle.y
+        const obstacleLeft = obstacle.x + 5;
+        const obstacleRight = obstacle.x + obstacle.width - 5;
+        const obstacleTop = obstacle.y + 5;
+        const obstacleBottom = obstacle.y + obstacle.height - 5;
 
-        ) {
+        const collision = (
+            playerLeft < obstacleRight &&
+            playerRight > obstacleLeft &&
+            playerTop < obstacleBottom &&
+            playerBottom > obstacleTop
+        );
+
+        if (collision && invulnerabilityTime <= 0) {
 
             endGame(
                 false,
@@ -721,15 +838,15 @@ function updateObstacles() {
 
 }
 
-// ==================================================
-// EMP PULSE SYSTEM
-// ==================================================
+// ======================================================
+// EMP SYSTEM
+// ======================================================
 
-function updateEMP() {
+function updateEMP(deltaTime) {
 
-    if (currentLevel !== 2 || !gameRunning) return;
+    if (currentLevel !== 2 || !gameRunning || isPaused) return;
 
-    empCooldown -= 1 / 60;
+    empCooldown -= deltaTime;
 
     // WARNING
     if (
@@ -749,13 +866,12 @@ function updateEMP() {
     // WARNING COUNTDOWN
     if (empWarning) {
 
-        empWarningTimer -= 1 / 60;
+        empWarningTimer -= deltaTime;
 
         if (empWarningTimer <= 0) {
 
             empWarning = false;
             empActive = true;
-
             empTimer = 4;
 
             // LOCK MOST RECENTLY USED RELAY
@@ -766,6 +882,7 @@ function updateEMP() {
                 if (relay && !relay.synchronized) {
 
                     relay.locked = true;
+                    empLockedRelay = lastUsedSwitch;
 
                 }
 
@@ -781,16 +898,24 @@ function updateEMP() {
     // EMP ACTIVE COUNTDOWN
     if (empActive) {
 
-        empTimer -= 1 / 60;
+        empTimer -= deltaTime;
 
         if (empTimer <= 0) {
 
             empActive = false;
 
-            switches.forEach(relay => {
-                relay.locked = false;
-            });
+            // UNLOCK ONLY THE EMP-LOCKED RELAY
+            if (empLockedRelay !== -1) {
 
+                const relay = switches[empLockedRelay];
+
+                if (relay && !relay.synchronized) {
+                    relay.locked = false;
+                }
+
+            }
+
+            empLockedRelay = -1;
             empCooldown = 12;
 
             statusText.textContent =
@@ -802,26 +927,25 @@ function updateEMP() {
 
 }
 
-// ==================================================
-// GAME TIMER
-// ==================================================
+// ======================================================
+// TIMER
+// ======================================================
 
-function updateTimer() {
+function updateTimer(deltaTime) {
 
-    if (!gameRunning) return;
+    if (!gameRunning || isPaused) return;
 
-    if (
-        currentLevel === 1 &&
-        !tutorialStarted
-    ) return;
+    // LEVEL 1 TIMER STARTS AFTER PLAYER MOVES
+    if (currentLevel === 1 && !tutorialStarted) {
+        return;
+    }
 
-    timerAccumulator += 1 / 60;
+    timerAccumulator += deltaTime;
 
-    if (timerAccumulator >= 1) {
+    while (timerAccumulator >= 1) {
 
         timeLeft--;
-
-        timerAccumulator = 0;
+        timerAccumulator--;
 
         if (timeLeft <= 0) {
 
@@ -829,21 +953,29 @@ function updateTimer() {
 
             endGame(false, "Time is up!");
 
+            break;
+
         }
 
     }
 
 }
 
-// ==================================================
+// ======================================================
 // WIN AND LOSE
-// ==================================================
+// ======================================================
 
 function endGame(won, message = "") {
 
     if (!gameRunning) return;
 
     gameRunning = false;
+
+    isPaused = false;
+    resetKeys();
+
+    pauseButton.disabled = true;
+    pauseButton.textContent = "GAME FINISHED";
 
     if (won) {
 
@@ -891,9 +1023,9 @@ function endGame(won, message = "") {
 
 }
 
-// ==================================================
+// ======================================================
 // RESTART
-// ==================================================
+// ======================================================
 
 function restartLevel() {
 
@@ -907,41 +1039,44 @@ function restartLevel() {
 
     }
 
+    previousFrameTime = 0;
+
+    statusText.textContent =
+        "STATUS: LEVEL RESTARTED";
+
 }
 
-// ==================================================
+// ======================================================
 // MAIN UPDATE
-// ==================================================
+// ======================================================
 
-function update() {
+function update(deltaTime) {
 
-    if (!gameRunning) return;
+    if (!gameRunning || isPaused) return;
 
-    updatePlayer();
+    if (invulnerabilityTime > 0) {
+        invulnerabilityTime -= deltaTime;
+    }
 
-    updateObstacles();
+    updatePlayer(deltaTime);
 
-    updateEMP();
+    updateObstacles(deltaTime);
 
-    updateTimer();
+    updateEMP(deltaTime);
+
+    updateTimer(deltaTime);
 
 }
 
-// ==================================================
+// ======================================================
 // DRAW BACKGROUND
-// ==================================================
+// ======================================================
 
 function drawBackground() {
 
-    if (currentLevel === 1) {
-
-        ctx.fillStyle = "#b58a51";
-
-    } else {
-
-        ctx.fillStyle = "#242b32";
-
-    }
+    // SKY / ROOM BACKGROUND
+    ctx.fillStyle =
+        currentLevel === 1 ? "#b58a51" : "#242b32";
 
     ctx.fillRect(
         0,
@@ -950,7 +1085,7 @@ function drawBackground() {
         canvas.height
     );
 
-    // GRAIN STORAGE STRUCTURES
+    // TERRACED GRAIN STRUCTURES
     for (let i = 0; i < 4; i++) {
 
         const x = 100 + i * 210;
@@ -975,8 +1110,14 @@ function drawBackground() {
     ctx.fillStyle =
         currentLevel === 1 ? "#76502d" : "#161c22";
 
-    ctx.fillRect(0, 480, canvas.width, 70);
+    ctx.fillRect(
+        0,
+        480,
+        canvas.width,
+        70
+    );
 
+    // FLOOR LINE
     ctx.strokeStyle = "#e2c28c";
     ctx.lineWidth = 3;
 
@@ -987,11 +1128,19 @@ function drawBackground() {
 
 }
 
-// ==================================================
+// ======================================================
 // DRAW PLAYER
-// ==================================================
+// ======================================================
 
 function drawPlayer() {
+
+    // BLINK DURING PROTECTION
+    if (
+        invulnerabilityTime > 0 &&
+        Math.floor(invulnerabilityTime * 10) % 2 === 0
+    ) {
+        return;
+    }
 
     // BODY
     ctx.fillStyle = "#2474a6";
@@ -1047,15 +1196,15 @@ function drawPlayer() {
 
 }
 
-// ==================================================
+// ======================================================
 // DRAW RELAYS
-// ==================================================
+// ======================================================
 
 function drawSwitches() {
 
     switches.forEach((relay, index) => {
 
-        // RELAY BASE
+        // BASE
         ctx.fillStyle = "#333";
 
         ctx.beginPath();
@@ -1108,21 +1257,18 @@ function drawSwitches() {
 
         }
 
-        // RELAY HAND
+        // ROTATING HAND
         ctx.save();
 
         ctx.translate(relay.x, relay.y);
-
         ctx.rotate(relay.angle);
 
         ctx.strokeStyle = "#ffffff";
         ctx.lineWidth = 5;
 
         ctx.beginPath();
-
         ctx.moveTo(0, 0);
         ctx.lineTo(0, -22);
-
         ctx.stroke();
 
         ctx.restore();
@@ -1142,7 +1288,7 @@ function drawSwitches() {
 
         ctx.fill();
 
-        // RELAY LABEL
+        // LABEL
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 14px Arial";
         ctx.textAlign = "center";
@@ -1153,7 +1299,6 @@ function drawSwitches() {
             relay.y + 55
         );
 
-        // SYNCHRONIZED
         if (relay.synchronized) {
 
             ctx.fillStyle = "#39e75f";
@@ -1166,7 +1311,6 @@ function drawSwitches() {
 
         }
 
-        // LOCKED
         if (relay.locked) {
 
             ctx.fillStyle = "#ff4040";
@@ -1183,9 +1327,9 @@ function drawSwitches() {
 
 }
 
-// ==================================================
+// ======================================================
 // DRAW OBSTACLES
-// ==================================================
+// ======================================================
 
 function drawObstacles() {
 
@@ -1223,9 +1367,9 @@ function drawObstacles() {
 
 }
 
-// ==================================================
+// ======================================================
 // DRAW EMP EFFECT
-// ==================================================
+// ======================================================
 
 function drawEMP() {
 
@@ -1277,15 +1421,15 @@ function drawEMP() {
 
 }
 
-// ==================================================
-// DRAW WIN / LOSE MESSAGE
-// ==================================================
+// ======================================================
+// DRAW GAME OVER / WIN
+// ======================================================
 
 function drawGameMessage() {
 
     if (gameRunning) return;
 
-    ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
 
     ctx.fillRect(
         0,
@@ -1332,9 +1476,47 @@ function drawGameMessage() {
 
 }
 
-// ==================================================
+// ======================================================
+// DRAW PAUSE SCREEN
+// ======================================================
+
+function drawPauseScreen() {
+
+    if (!isPaused) return;
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    ctx.fillStyle = "#f5c45e";
+    ctx.font = "bold 42px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "GAME PAUSED",
+        canvas.width / 2,
+        canvas.height / 2
+    );
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "20px Arial";
+
+    ctx.fillText(
+        "Press P or Resume to continue",
+        canvas.width / 2,
+        canvas.height / 2 + 45
+    );
+
+}
+
+// ======================================================
 // PHASE 13 - HUD UPDATE
-// ==================================================
+// ======================================================
 
 function updateUI() {
 
@@ -1349,7 +1531,6 @@ function updateUI() {
     timerText.textContent =
         "TIME LEFT: " + timeLeft;
 
-    // TIMER PROGRESS
     const maximumTime =
         currentLevel === 1 ? 120 : 90;
 
@@ -1368,13 +1549,11 @@ function updateUI() {
     if (timeLeft <= 15) {
 
         timerText.classList.add("low-time");
-
         timerBar.classList.add("low-time-bar");
 
     } else {
 
         timerText.classList.remove("low-time");
-
         timerBar.classList.remove("low-time-bar");
 
     }
@@ -1382,48 +1561,40 @@ function updateUI() {
     // RELAY PROGRESS
     const completed = getCompletedRelays();
 
-    const percentage =
-        (completed / 3) * 100;
-
     relayCount.textContent =
         completed + " / 3";
 
     relayBar.style.width =
-        percentage + "%";
+        (completed / 3) * 100 + "%";
 
     // EMP STATUS
     if (empActive) {
 
         empStatus.textContent = "EMP: ACTIVE!";
-
         empStatus.style.color = "#ff5555";
 
     } else if (empWarning) {
 
         empStatus.textContent = "EMP: WARNING!";
-
         empStatus.style.color = "#ffcc33";
 
     } else if (currentLevel === 2) {
 
         empStatus.textContent = "EMP: INACTIVE";
-
         empStatus.style.color = "#65e68a";
 
     } else {
 
-        empStatus.textContent =
-            "EMP: NOT AVAILABLE";
-
+        empStatus.textContent = "EMP: NOT AVAILABLE";
         empStatus.style.color = "#cccccc";
 
     }
 
 }
 
-// ==================================================
+// ======================================================
 // DRAW EVERYTHING
-// ==================================================
+// ======================================================
 
 function draw() {
 
@@ -1435,26 +1606,34 @@ function draw() {
     );
 
     drawBackground();
-
     drawSwitches();
-
     drawObstacles();
-
     drawPlayer();
-
     drawEMP();
-
     drawGameMessage();
+    drawPauseScreen();
 
 }
 
-// ==================================================
+// ======================================================
 // MAIN GAME LOOP
-// ==================================================
+// ======================================================
 
-function gameLoop() {
+function gameLoop(timestamp) {
 
-    update();
+    if (!previousFrameTime) {
+        previousFrameTime = timestamp;
+    }
+
+    let deltaTime =
+        (timestamp - previousFrameTime) / 1000;
+
+    // PREVENT LARGE TIME JUMPS
+    deltaTime = Math.min(deltaTime, 0.05);
+
+    previousFrameTime = timestamp;
+
+    update(deltaTime);
 
     draw();
 
@@ -1464,11 +1643,12 @@ function gameLoop() {
 
 }
 
-// ==================================================
+// ======================================================
 // START GAME
-// ==================================================
+// ======================================================
 
 initializeGame();
+
 
 
 

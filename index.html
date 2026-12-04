@@ -1,16 +1,21 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Granary Chronograph</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
+
     <div class="game-container">
 
+        <!-- HEADER -->
         <header class="game-header">
             <h1>🌾 GRANARY CHRONOGRAPH</h1>
             <p>Synchronize the relays. Avoid the obstacles. Beat the clock!</p>
@@ -52,15 +57,18 @@
         <!-- STATUS PANEL -->
         <section class="status-panel">
             <p id="status">STATUS: READY</p>
-            <p id="empStatus">EMP: INACTIVE</p>
+            <p id="empStatus">EMP: NOT AVAILABLE</p>
         </section>
 
         <!-- GAME CANVAS -->
         <canvas id="gameCanvas" width="900" height="550"></canvas>
 
-        <!-- TUTORIAL PANEL -->
+        <!-- TUTORIAL -->
         <section class="tutorial-panel">
-            <h2 id="tutorialTitle">LEVEL 1 - TUTORIAL ROOM</h2>
+
+            <h2 id="tutorialTitle">
+                LEVEL 1 - TUTORIAL ROOM
+            </h2>
 
             <p id="tutorialText">
                 Move your worker to begin.
@@ -69,20 +77,28 @@
             <p id="tutorialProgress">
                 Tutorial Progress: 0 / 3
             </p>
+
         </section>
 
         <!-- CONTROLS -->
         <section class="controls-panel">
-            <h3>CONTROLS</h3>
+
+            <h3>GAME CONTROLS</h3>
 
             <p>Move: W A S D or Arrow Keys</p>
             <p>Select relay: Mouse movement</p>
             <p>Activate relay: Mouse Click or Spacebar</p>
             <p>Quick select: Keys 1, 2, 3</p>
+            <p>Pause / Resume: P key</p>
+
         </section>
 
-        <!-- GAME BUTTONS -->
+        <!-- BUTTONS -->
         <section class="level-controls">
+
+            <button id="pauseButton">
+                PAUSE GAME
+            </button>
 
             <button id="restartButton">
                 RESTART LEVEL
@@ -105,6 +121,7 @@
 
 </body>
 </html>
+
 
 
 

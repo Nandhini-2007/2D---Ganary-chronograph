@@ -357,3 +357,85 @@ footer {
         align-items: center;
     }
 }
+
+
+/* PHASE 14 - TESTING AND POLISH */
+
+/* Smooth canvas appearance */
+#gameCanvas {
+    display: block;
+    width: 100%;
+    max-width: 900px;
+    height: auto;
+    margin: 15px auto;
+    border: 4px solid #d6a45d;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4);
+}
+
+/* Improved buttons */
+.level-controls button {
+    padding: 12px 22px;
+    margin: 6px;
+    border: none;
+    border-radius: 7px;
+    background: #d99b38;
+    color: #171717;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.level-controls button:hover {
+    background: #f5c45e;
+    transform: translateY(-2px);
+}
+
+.level-controls button:active {
+    transform: scale(0.96);
+}
+
+/* Status panel */
+.status-panel {
+    border: 1px solid #64717a;
+    padding: 10px;
+    border-radius: 8px;
+    background: #303b43;
+}
+
+/* Tutorial panel */
+.tutorial-panel {
+    border: 1px solid #64717a;
+    border-radius: 10px;
+    padding: 15px;
+    background: #303b43;
+}
+
+/* Controls panel */
+.controls-panel {
+    border-radius: 10px;
+    padding: 15px;
+    background: #303b43;
+}
+
+/* Responsive layout */
+@media screen and (max-width: 600px) {
+
+    body {
+        padding: 8px;
+    }
+
+    .game-info {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .game-header h1 {
+        font-size: 22px;
+    }
+
+    .level-controls button {
+        width: 90%;
+        margin: 6px auto;
+    }
+
+}
