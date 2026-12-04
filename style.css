@@ -223,3 +223,33 @@ footer {
     font-weight: bold;
 }
 
+
+/* PHASE 12 - CONTROL IMPROVEMENTS */
+
+.controls {
+    max-width: 850px;
+    margin: 25px auto;
+    padding: 20px;
+    text-align: center;
+    background: #263b35;
+    color: white;
+    border-radius: 12px;
+}
+
+.controls h3 {
+    color: #f4c542;
+}
+
+.controls p {
+    margin: 10px;
+    font-size: 15px;
+}
+
+#gameCanvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: auto;
+    cursor: default;
+    touch-action: none;
+}

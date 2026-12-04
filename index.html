@@ -1,99 +1,64 @@
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Granary Chronograph</title>
-
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
+    <div class="game-container">
 
-    <header>
-        <h1>GRANARY CHRONOGRAPH</h1>
-        <p>Synchronize the Grain Relays</p>
-    </header>
+        <header class="game-header">
+            <h1>🌾 GRANARY CHRONOGRAPH</h1>
+            <p>Synchronize the relays. Avoid the obstacles. Beat the clock!</p>
+        </header>
 
-    <section class="game-info">
+        <section class="game-info">
+            <p id="level">LEVEL: 1</p>
+            <p id="score">SCORE: 0</p>
+            <p id="status">STATUS: READY</p>
+            <p id="timer">TIME LEFT: 120</p>
+        </section>
 
-        <span id="level">LEVEL: 1</span>
+        <canvas id="gameCanvas" width="900" height="550"></canvas>
 
-        <span id="score">SCORE: 0</span>
+        <section class="tutorial-panel">
+            <h2 id="tutorialTitle">LEVEL 1 - TUTORIAL ROOM</h2>
+            <p id="tutorialText">Move your worker to begin.</p>
+            <p id="tutorialProgress">Tutorial Progress: 0 / 3</p>
+        </section>
 
-        <span id="status">STATUS: READY</span>
+        <section class="controls-panel">
+            <h3>CONTROLS</h3>
+            <p>Move: W A S D or Arrow Keys</p>
+            <p>Select relay: Mouse movement</p>
+            <p>Activate relay: Mouse Click or Spacebar</p>
+            <p>Quick select: Keys 1, 2, 3</p>
+        </section>
 
-    </section>
+        <section class="level-controls">
+            <button id="restartButton" onclick="restartLevel()">
+                RESTART LEVEL
+            </button>
 
-    <main>
+            <button id="level2Button" onclick="startLevel2()" hidden>
+                START LEVEL 2
+            </button>
+        </section>
 
-        <canvas id="gameCanvas"
-                width="900"
-                height="550">
-        </canvas>
+        <footer>
+            <p>Granary Chronograph | 2D HTML5 Canvas Game</p>
+        </footer>
 
-    </main>
-
-    <!-- Tutorial Panel -->
-    <section class="tutorial-panel">
-
-        <h2>LEVEL 1 - TUTORIAL ROOM</h2>
-
-        <p id="tutorialTitle">
-            Mission: Enter the grain elevator.
-        </p>
-
-        <p id="tutorialText">
-            Use the arrow keys or WASD to move your worker.
-        </p>
-
-        <p id="tutorialProgress">
-            Tutorial Progress: 0 / 4
-        </p>
-
-    </section>
-
-    <!-- Level Controls -->
-    <section class="level-controls">
-
-        <p id="timer">TIME LEFT: 120</p>
-
-        <button id="restartButton">
-            RESTART LEVEL
-        </button>
-
-        <button id="level2Button" hidden>
-            START LEVEL 2
-        </button>
-
-    </section>
-
-    <!-- Game Controls -->
-    <section class="controls">
-
-        <h3>GAME CONTROLS</h3>
-
-        <p>Arrow Keys / WASD - Move Player</p>
-
-        <p>Click Relay Switch or Press 1, 2, 3 - Rotate Dial</p>
-
-        <p>Match all relay hands with target markers.</p>
-
-    </section>
-
-    <footer>
-
-        <p>Granary Chronograph | 2D HTML5 Canvas Game</p>
-
-    </footer>
+    </div>
 
     <script src="game.js"></script>
-
 </body>
 </html>
+
 
 
 
