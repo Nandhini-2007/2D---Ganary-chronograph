@@ -151,3 +151,25 @@ footer {
 }
 
 
+#level2Button {
+    background: #b94b32;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-left: 10px;
+}
+
+#level2Button:hover {
+    background: #e36a45;
+    transform: scale(1.04);
+}
+
+#level2Button[hidden] {
+    display: none;
+}
+
+

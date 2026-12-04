@@ -37,6 +37,41 @@
 
     </main>
 
+    <!-- Tutorial Panel -->
+    <section class="tutorial-panel">
+
+        <h2>LEVEL 1 - TUTORIAL ROOM</h2>
+
+        <p id="tutorialTitle">
+            Mission: Enter the grain elevator.
+        </p>
+
+        <p id="tutorialText">
+            Use the arrow keys or WASD to move your worker.
+        </p>
+
+        <p id="tutorialProgress">
+            Tutorial Progress: 0 / 4
+        </p>
+
+    </section>
+
+    <!-- Level Controls -->
+    <section class="level-controls">
+
+        <p id="timer">TIME LEFT: 120</p>
+
+        <button id="restartButton">
+            RESTART LEVEL
+        </button>
+
+        <button id="level2Button" hidden>
+            START LEVEL 2
+        </button>
+
+    </section>
+
+    <!-- Game Controls -->
     <section class="controls">
 
         <h3>GAME CONTROLS</h3>
@@ -45,7 +80,7 @@
 
         <p>Click Relay Switch or Press 1, 2, 3 - Rotate Dial</p>
 
-        <p>Match all relay hands with green target markers.</p>
+        <p>Match all relay hands with target markers.</p>
 
     </section>
 
@@ -58,27 +93,8 @@
     <script src="game.js"></script>
 
 </body>
-
 </html>
 
-
-<section class="tutorial-panel">
-    <h2>LEVEL 1 - TUTORIAL ROOM</h2>
-    <p id="tutorialTitle">Mission: Enter the grain elevator.</p>
-    <p id="tutorialInstruction">
-        Use the arrow keys or WASD to move your worker.
-    </p>
-    <p id="tutorialProgress">Tutorial Progress: 0 / 4</p>
-</section>
-
-
-<section class="level-controls">
-    <p id="timer">TIME LEFT: 120</p>
-
-    <button id="restartButton" onclick="restartLevel()">
-        RESTART LEVEL
-    </button>
-</section>
 
 
 
