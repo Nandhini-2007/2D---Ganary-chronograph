@@ -1,22 +1,25 @@
 
-// ============================================
-// GRANARY CHRONOGRAPH
-// PHASE 19 - EMP LOCK AND RECOVERY SYSTEM
-// ============================================
+/* ============================================
+   GRANARY CHRONOGRAPH
+   PHASE 20 - HOPPER COLLISION & DIFFICULTY
+   Includes Phases 17, 18 and 19
+============================================ */
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-// HUD ELEMENTS
+// HUD
 const levelText = document.getElementById("level");
 const scoreText = document.getElementById("score");
 const timerText = document.getElementById("timer");
 const relayCountText = document.getElementById("relayCount");
 const timerBar = document.getElementById("timerBar");
 const relayBar = document.getElementById("relayBar");
-
 const statusText = document.getElementById("status");
 const empStatusText = document.getElementById("empStatus");
+const phase20Status = document.getElementById("phase20Status");
+const damageCountText = document.getElementById("damageCount");
+const difficultyText = document.getElementById("difficulty");
 
 const tutorialTitle = document.getElementById("tutorialTitle");
 const tutorialText = document.getElementById("tutorialText");
@@ -51,22 +54,12 @@ let lastUsedSwitch = null;
 let tutorialStarted = false;
 let tutorialStep = 0;
 
-let empWarning = false;
-let empActive = false;
-let empLockedRelay = null;
-let empLockedHand = null;
-let lastUsedHand = null;
-let empRecoveryTimer = 0;
-let empCooldown = 12;
-let empTimer = 0;
-let empWarningTimer = 0;
-
 let timerAccumulator = 0;
 let previousFrameTime = 0;
 let invulnerabilityTime = 1.5;
 
 // ============================================
-// PHASE 17 - MASTER BEAT SYSTEM
+// PHASE 17 - MASTER BEAT
 // ============================================
 
 const beatDuration = 1;
@@ -83,12 +76,44 @@ let perfectBeatCount = 0;
 let missedBeatCount = 0;
 
 // ============================================
-// PHASE 18 - SPLIT LAP-HAND SYSTEM
+// PHASE 18 - SPLIT LAP-HANDS
 // ============================================
 
 let activeHand = "A";
-
 const HAND_STEP = 45;
+
+// ============================================
+// PHASE 19 - EMP SYSTEM
+// ============================================
+
+let empWarning = false;
+let empActive = false;
+
+let empLockedRelay = null;
+let empLockedHand = null;
+let lastUsedHand = null;
+
+let empRecoveryTimer = 0;
+let empCooldown = 12;
+let empTimer = 0;
+let empWarningTimer = 0;
+
+// ============================================
+// PHASE 20 - HOPPER COLLISION SYSTEM
+// ============================================
+
+let collisionCount = 0;
+let playerInvincible = false;
+let invincibleTimer = 0;
+let damageFlash = 0;
+
+let difficultyMultiplier = 1;
+let hopperWarning = false;
+let hopperWarningTimer = 0;
+
+const DAMAGE_RECOVERY_TIME = 2;
+const HOPPER_WARNING_TIME = 1.5;
+const COLLISION_PENALTY = 10;
 
 // ============================================
 // KEYBOARD INPUT
@@ -118,7 +143,7 @@ const player = {
 };
 
 // ============================================
-// RELAY CREATION
+// RELAYS
 // ============================================
 
 let relays = [];
@@ -126,32 +151,23 @@ let relays = [];
 function createLevel1Relays() {
     relays = [
         {
-            x: 285,
-            y: 230,
-            handA: 0,
-            handB: 0,
-            targetA: 90,
-            targetB: 180,
+            x: 285, y: 230,
+            handA: 0, handB: 0,
+            targetA: 90, targetB: 180,
             beatTarget: 0,
             synced: false
         },
         {
-            x: 570,
-            y: 230,
-            handA: 0,
-            handB: 0,
-            targetA: 180,
-            targetB: 270,
+            x: 570, y: 230,
+            handA: 0, handB: 0,
+            targetA: 180, targetB: 270,
             beatTarget: 1,
             synced: false
         },
         {
-            x: 800,
-            y: 380,
-            handA: 0,
-            handB: 0,
-            targetA: 270,
-            targetB: 0,
+            x: 800, y: 380,
+            handA: 0, handB: 0,
+            targetA: 270, targetB: 0,
             beatTarget: 2,
             synced: false
         }
@@ -161,32 +177,23 @@ function createLevel1Relays() {
 function createLevel2Relays() {
     relays = [
         {
-            x: 200,
-            y: 230,
-            handA: 0,
-            handB: 45,
-            targetA: 135,
-            targetB: 225,
+            x: 200, y: 230,
+            handA: 0, handB: 45,
+            targetA: 135, targetB: 225,
             beatTarget: 1,
             synced: false
         },
         {
-            x: 450,
-            y: 230,
-            handA: 0,
-            handB: 45,
-            targetA: 225,
-            targetB: 315,
+            x: 450, y: 230,
+            handA: 0, handB: 45,
+            targetA: 225, targetB: 315,
             beatTarget: 2,
             synced: false
         },
         {
-            x: 700,
-            y: 230,
-            handA: 0,
-            handB: 45,
-            targetA: 315,
-            targetB: 45,
+            x: 700, y: 230,
+            handA: 0, handB: 45,
+            targetA: 315, targetB: 45,
             beatTarget: 3,
             synced: false
         }
@@ -241,7 +248,7 @@ function unlockLevel2() {
 }
 
 // ============================================
-// MASTER BEAT FUNCTIONS
+// MASTER BEAT
 // ============================================
 
 function resetMasterBeat() {
@@ -265,26 +272,13 @@ function updateMasterBeat(deltaTime) {
         beatFlashTimer = 0.18;
     }
 
-    if (beatFlashTimer > 0) {
-        beatFlashTimer = Math.max(
-            0,
-            beatFlashTimer - deltaTime
-        );
-    }
-
-    if (timingFeedbackTimer > 0) {
-        timingFeedbackTimer = Math.max(
-            0,
-            timingFeedbackTimer - deltaTime
-        );
-    }
+    beatFlashTimer = Math.max(0, beatFlashTimer - deltaTime);
+    timingFeedbackTimer = Math.max(0, timingFeedbackTimer - deltaTime);
 }
 
 function isCorrectBeat(relay) {
-    return (
-        masterBeatIndex === relay.beatTarget &&
-        masterBeatElapsed <= beatWindow
-    );
+    return masterBeatIndex === relay.beatTarget &&
+           masterBeatElapsed <= beatWindow;
 }
 
 // ============================================
@@ -294,12 +288,30 @@ function isCorrectBeat(relay) {
 startButton.addEventListener("click", function () {
     gameStarted = true;
     startScreen.style.display = "none";
-
     startLevel1();
 
     statusText.textContent =
         "Mission started! Synchronize both hands of every relay.";
 });
+
+// ============================================
+// RESET PHASE 20
+// ============================================
+
+function resetPhase20() {
+    collisionCount = 0;
+
+    playerInvincible = false;
+    invincibleTimer = 0;
+    damageFlash = 0;
+
+    difficultyMultiplier = 1;
+
+    hopperWarning = false;
+    hopperWarningTimer = 0;
+
+    phase20Status.textContent = "Hopper Safety: Ready";
+}
 
 // ============================================
 // LEVEL 1
@@ -321,7 +333,6 @@ function startLevel1() {
     player.y = 430;
 
     createLevel1Relays();
-
     obstacles = [];
 
     tutorialStarted = false;
@@ -329,16 +340,17 @@ function startLevel1() {
 
     resetEMP();
     resetMasterBeat();
+    resetPhase20();
 
     selectedRelay = 0;
     lastUsedSwitch = null;
+    lastUsedHand = null;
     activeHand = "A";
 
     invulnerabilityTime = 1.5;
     timerAccumulator = 0;
 
     lockLevel2();
-
     updateHUD();
 
     tutorialTitle.textContent =
@@ -351,7 +363,6 @@ function startLevel1() {
         "Tutorial: Move towards the first relay.";
 
     statusText.textContent = "Level 1 started!";
-
     pauseButton.textContent = "⏸ PAUSE";
 }
 
@@ -388,9 +399,11 @@ function startLevel2() {
 
     resetEMP();
     resetMasterBeat();
+    resetPhase20();
 
     selectedRelay = 0;
     lastUsedSwitch = null;
+    lastUsedHand = null;
     activeHand = "A";
 
     invulnerabilityTime = 1.5;
@@ -408,7 +421,6 @@ function startLevel2() {
         "Level 2: Final challenge.";
 
     statusText.textContent = "Level 2 started!";
-
     pauseButton.textContent = "⏸ PAUSE";
 }
 
@@ -487,7 +499,7 @@ function findNearestRelay() {
         const dx = player.x + player.width / 2 - relay.x;
         const dy = player.y + player.height / 2 - relay.y;
 
-        const distance = Math.sqrt(dx * dx + dy * dy);
+        const distance = Math.hypot(dx, dy);
 
         if (distance < shortestDistance && !relay.synced) {
             shortestDistance = distance;
@@ -499,7 +511,7 @@ function findNearestRelay() {
 }
 
 // ============================================
-// GET CURRENT RELAY
+// CURRENT RELAY
 // ============================================
 
 function getCurrentRelay() {
@@ -527,7 +539,7 @@ function getCurrentRelay() {
 }
 
 // ============================================
-// PHASE 18 - ROTATE HAND A OR HAND B
+// ROTATE HANDS
 // ============================================
 
 function rotateRelayHand(hand) {
@@ -537,12 +549,9 @@ function rotateRelayHand(hand) {
         isPaused ||
         gameOver ||
         gameWon
-    ) {
-        return;
-    }
+    ) return;
 
     const current = getCurrentRelay();
-
     if (!current) return;
 
     const relay = current.relay;
@@ -550,8 +559,7 @@ function rotateRelayHand(hand) {
 
     const dx = player.x + player.width / 2 - relay.x;
     const dy = player.y + player.height / 2 - relay.y;
-
-    const distance = Math.sqrt(dx * dx + dy * dy);
+    const distance = Math.hypot(dx, dy);
 
     if (distance > 110) {
         statusText.textContent =
@@ -559,15 +567,13 @@ function rotateRelayHand(hand) {
         return;
     }
 
-    // PHASE 19: CHECK INDIVIDUAL HAND LOCK
     if (
         empActive &&
         empLockedRelay === index &&
         empLockedHand === hand
     ) {
         statusText.textContent =
-            "EMP pulse! Hand " + hand +
-            " is locked. Use the other hand or wait for recovery.";
+            "EMP pulse! Hand " + hand + " is locked.";
         return;
     }
 
@@ -577,7 +583,6 @@ function rotateRelayHand(hand) {
         return;
     }
 
-    // CHECK MASTER BEAT
     if (!isCorrectBeat(relay)) {
         missedBeatCount++;
 
@@ -592,22 +597,19 @@ function rotateRelayHand(hand) {
         return;
     }
 
-    // ROTATE SELECTED HAND
     if (hand === "A") {
         relay.handA = (relay.handA + HAND_STEP) % 360;
-        activeHand = "A";
     } else {
         relay.handB = (relay.handB + HAND_STEP) % 360;
-        activeHand = "B";
     }
 
+    activeHand = hand;
     selectedRelay = index;
 
     lastUsedSwitch = index;
     lastUsedHand = hand;
 
     perfectBeatCount++;
-
     score += 5;
 
     timingFeedback = "PERFECT BEAT! +5";
@@ -615,28 +617,21 @@ function rotateRelayHand(hand) {
 
     statusText.textContent =
         "Relay " + (index + 1) +
-        " Hand " + hand +
-        " rotated to " +
-        (hand === "A" ? relay.handA : relay.handB) +
-        "°.";
+        " Hand " + hand + " rotated successfully.";
 
     checkRelaySynchronization(index);
-
     updateHUD();
 }
 
 // ============================================
-// CHECK BOTH HAND TARGETS
+// RELAY SYNCHRONIZATION
 // ============================================
 
 function checkRelaySynchronization(index) {
     const relay = relays[index];
 
-    const handAAligned =
-        relay.handA === relay.targetA;
-
-    const handBAligned =
-        relay.handB === relay.targetB;
+    const handAAligned = relay.handA === relay.targetA;
+    const handBAligned = relay.handB === relay.targetB;
 
     if (handAAligned && handBAligned) {
         relay.synced = true;
@@ -644,14 +639,10 @@ function checkRelaySynchronization(index) {
         score += 100;
 
         statusText.textContent =
-            "PERFECT! Both hands of Relay " +
-            (index + 1) +
-            " are synchronized!";
+            "PERFECT! Relay " + (index + 1) + " synchronized!";
 
         tutorialStep++;
-
         updateTutorial();
-
         checkLevelCompletion();
 
     } else if (handAAligned) {
@@ -724,12 +715,11 @@ function updateTutorial() {
 }
 
 // ============================================
-// PHASE 19 - EMP LOCK AND RECOVERY SYSTEM
+// PHASE 19 - EMP LOCK AND RECOVERY
 // ============================================
 
 function updateEMP(deltaTime) {
 
-    // RECOVERY TIMER
     if (empRecoveryTimer > 0) {
         empRecoveryTimer = Math.max(
             0,
@@ -745,12 +735,8 @@ function updateEMP(deltaTime) {
         }
     }
 
-    // EMP ACTIVE STATE
     if (empActive) {
-        empTimer = Math.max(
-            0,
-            empTimer - deltaTime
-        );
+        empTimer = Math.max(0, empTimer - deltaTime);
 
         empStatusText.textContent =
             empLockedRelay !== null
@@ -771,7 +757,7 @@ function updateEMP(deltaTime) {
                 "EMP: SYSTEM RECOVERED";
 
             statusText.textContent =
-                "SYSTEM RECOVERED! Both lap-hands are operational again.";
+                "SYSTEM RECOVERED! Both lap-hands operational.";
 
             timingFeedback = "SYSTEM RECOVERED!";
             timingFeedbackTimer = 1.8;
@@ -780,7 +766,6 @@ function updateEMP(deltaTime) {
         return;
     }
 
-    // EMP WARNING STATE
     if (empWarning) {
         empWarningTimer = Math.max(
             0,
@@ -788,29 +773,21 @@ function updateEMP(deltaTime) {
         );
 
         empStatusText.textContent =
-            "EMP: WARNING (" +
-            empWarningTimer.toFixed(1) +
-            "s)";
+            "EMP: WARNING (" + empWarningTimer.toFixed(1) + "s)";
 
         if (empWarningTimer <= 0) {
             empWarning = false;
             empActive = true;
-
             empTimer = 4;
 
-            // LOCK THE LAST USED HAND
             if (
                 lastUsedSwitch !== null &&
                 relays[lastUsedSwitch] &&
                 !relays[lastUsedSwitch].synced &&
-                (
-                    lastUsedHand === "A" ||
-                    lastUsedHand === "B"
-                )
+                (lastUsedHand === "A" || lastUsedHand === "B")
             ) {
                 empLockedRelay = lastUsedSwitch;
                 empLockedHand = lastUsedHand;
-
             } else {
                 empLockedRelay = null;
                 empLockedHand = null;
@@ -825,48 +802,63 @@ function updateEMP(deltaTime) {
                 empLockedRelay !== null
                     ? "EMP HIT! Relay " +
                       (empLockedRelay + 1) +
-                      " Hand " + empLockedHand +
-                      " is locked for 4 seconds."
-                    : "EMP pulse active! No unsynchronized hand was locked.";
+                      " Hand " + empLockedHand + " locked."
+                    : "EMP pulse active! No hand was locked.";
         }
 
         return;
     }
 
-    // EMP COOLDOWN
-    empCooldown = Math.max(
-        0,
-        empCooldown - deltaTime
-    );
+    empCooldown = Math.max(0, empCooldown - deltaTime);
 
     if (empCooldown <= 0) {
         empWarning = true;
         empWarningTimer = 3;
 
-        empStatusText.textContent =
-            "EMP: WARNING (3.0s)";
+        empStatusText.textContent = "EMP: WARNING (3.0s)";
 
         statusText.textContent =
-            "EMP WARNING! A pulse is incoming. Prepare for a hand lock.";
-
+            "EMP WARNING! A pulse is incoming.";
     } else if (empRecoveryTimer <= 0) {
         empStatusText.textContent =
-            "EMP: Cooldown (" +
-            empCooldown.toFixed(1) +
-            "s)";
+            "EMP: Cooldown (" + empCooldown.toFixed(1) + "s)";
     }
 }
 
 // ============================================
-// OBSTACLE MOVEMENT
+// PHASE 20 - DIFFICULTY PROGRESSION
+// ============================================
+
+function updateDifficulty() {
+    const completedRelays = relays.filter(
+        relay => relay.synced
+    ).length;
+
+    const baseDifficulty = level === 2 ? 1.4 : 1;
+
+    difficultyMultiplier = Math.min(
+        2,
+        baseDifficulty + completedRelays * 0.15
+    );
+
+    if (difficultyText) {
+        difficultyText.textContent =
+            difficultyMultiplier.toFixed(1) + "x";
+    }
+}
+
+// ============================================
+// PHASE 20 - HOPPER MOVEMENT
 // ============================================
 
 function updateObstacles(deltaTime) {
     if (level !== 2) return;
 
     obstacles.forEach(obstacle => {
+
         obstacle.x +=
             obstacle.speed *
+            difficultyMultiplier *
             obstacle.direction *
             deltaTime;
 
@@ -875,13 +867,8 @@ function updateObstacles(deltaTime) {
             obstacle.direction = 1;
         }
 
-        if (
-            obstacle.x + obstacle.width >=
-            obstacle.maxX
-        ) {
-            obstacle.x =
-                obstacle.maxX - obstacle.width;
-
+        if (obstacle.x + obstacle.width >= obstacle.maxX) {
+            obstacle.x = obstacle.maxX - obstacle.width;
             obstacle.direction = -1;
         }
     });
@@ -900,18 +887,139 @@ function checkCollision(a, b) {
     );
 }
 
-function checkObstacleCollision() {
-    if (level !== 2 || invulnerabilityTime > 0) {
+// ============================================
+// PHASE 20 - HOPPER WARNING
+// ============================================
+
+function updateHopperWarning() {
+    if (level !== 2) {
+        hopperWarning = false;
         return;
     }
 
+    hopperWarning = false;
+
+    const playerCenterX = player.x + player.width / 2;
+    const playerCenterY = player.y + player.height / 2;
+
+    for (const obstacle of obstacles) {
+
+        const obstacleCenterX = obstacle.x + obstacle.width / 2;
+        const obstacleCenterY = obstacle.y + obstacle.height / 2;
+
+        const distance = Math.hypot(
+            playerCenterX - obstacleCenterX,
+            playerCenterY - obstacleCenterY
+        );
+
+        if (distance < 145) {
+            hopperWarning = true;
+            break;
+        }
+    }
+
+    if (hopperWarning) {
+        hopperWarningTimer = HOPPER_WARNING_TIME;
+
+        if (!playerInvincible) {
+            phase20Status.textContent =
+                "⚠ WARNING: Hopper approaching!";
+        }
+    } else if (!playerInvincible) {
+        phase20Status.textContent =
+            "Hopper Safety: Ready";
+    }
+}
+
+// ============================================
+// PHASE 20 - PLAYER DAMAGE
+// ============================================
+
+function handlePlayerDamage() {
+    if (playerInvincible || level !== 2) return;
+
+    collisionCount++;
+
+    score = Math.max(0, score - COLLISION_PENALTY);
+
+    playerInvincible = true;
+    invincibleTimer = DAMAGE_RECOVERY_TIME;
+
+    damageFlash = 0.5;
+
+    phase20Status.textContent =
+        "⚠ COLLISION! Protection activated.";
+
+    statusText.textContent =
+        "Hopper collision! -10 points. Move away!";
+
+    timingFeedback = "HOPPER HIT! -10";
+    timingFeedbackTimer = 1.2;
+
+    updateHUD();
+}
+
+// ============================================
+// PHASE 20 - COLLISION CHECK
+// ============================================
+
+function checkObstacleCollision() {
+    if (
+        level !== 2 ||
+        playerInvincible ||
+        invulnerabilityTime > 0
+    ) return;
+
     for (const obstacle of obstacles) {
         if (checkCollision(player, obstacle)) {
-            endGame(
-                "You were hit by a clogged auger hopper!"
-            );
+            handlePlayerDamage();
             return;
         }
+    }
+}
+
+// ============================================
+// PHASE 20 - DAMAGE RECOVERY
+// ============================================
+
+function updateDamageRecovery(deltaTime) {
+
+    if (invulnerabilityTime > 0) {
+        invulnerabilityTime = Math.max(
+            0,
+            invulnerabilityTime - deltaTime
+        );
+    }
+
+    if (invincibleTimer > 0) {
+        invincibleTimer = Math.max(
+            0,
+            invincibleTimer - deltaTime
+        );
+
+        if (invincibleTimer === 0) {
+            playerInvincible = false;
+
+            phase20Status.textContent =
+                "✓ Collision protection recovered!";
+
+            statusText.textContent =
+                "Protection recovered! Continue your mission.";
+        }
+    }
+
+    if (damageFlash > 0) {
+        damageFlash = Math.max(
+            0,
+            damageFlash - deltaTime
+        );
+    }
+
+    if (hopperWarningTimer > 0) {
+        hopperWarningTimer = Math.max(
+            0,
+            hopperWarningTimer - deltaTime
+        );
     }
 }
 
@@ -948,14 +1056,20 @@ function updateHUD() {
         relay => relay.synced
     ).length;
 
-    relayCountText.textContent =
-        completed + " / 3";
+    relayCountText.textContent = completed + " / 3";
 
     timerBar.style.width =
         Math.max(0, (timer / maxTime) * 100) + "%";
 
     relayBar.style.width =
         (completed / 3) * 100 + "%";
+
+    damageCountText.textContent = collisionCount;
+
+    if (difficultyText) {
+        difficultyText.textContent =
+            difficultyMultiplier.toFixed(1) + "x";
+    }
 }
 
 // ============================================
@@ -964,23 +1078,14 @@ function updateHUD() {
 
 function drawBackground() {
     const gradient = ctx.createLinearGradient(
-        0,
-        0,
-        0,
-        canvas.height
+        0, 0, 0, canvas.height
     );
 
     gradient.addColorStop(0, "#263b2b");
     gradient.addColorStop(1, "#101d17");
 
     ctx.fillStyle = gradient;
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.fillStyle = "#70502e";
 
@@ -1015,7 +1120,16 @@ function drawBackground() {
 // ============================================
 
 function drawPlayer() {
-    ctx.fillStyle = "#f0c36a";
+    ctx.save();
+
+    // PHASE 20 - FLASHING DAMAGE EFFECT
+    if (playerInvincible) {
+        if (Math.floor(performance.now() / 100) % 2 === 0) {
+            ctx.globalAlpha = 0.35;
+        }
+    }
+
+    ctx.fillStyle = playerInvincible ? "#ff4444" : "#f0c36a";
 
     ctx.fillRect(
         player.x,
@@ -1026,28 +1140,14 @@ function drawPlayer() {
 
     ctx.fillStyle = "#263b2b";
 
-    ctx.fillRect(
-        player.x + 6,
-        player.y + 8,
-        5,
-        5
-    );
-
-    ctx.fillRect(
-        player.x + 19,
-        player.y + 8,
-        5,
-        5
-    );
+    ctx.fillRect(player.x + 6, player.y + 8, 5, 5);
+    ctx.fillRect(player.x + 19, player.y + 8, 5, 5);
 
     ctx.fillStyle = "#ffffff";
 
-    ctx.fillRect(
-        player.x + 9,
-        player.y + 25,
-        12,
-        3
-    );
+    ctx.fillRect(player.x + 9, player.y + 25, 12, 3);
+
+    ctx.restore();
 
     ctx.fillStyle = "white";
     ctx.font = "12px Arial";
@@ -1058,6 +1158,23 @@ function drawPlayer() {
         player.x + player.width / 2,
         player.y - 8
     );
+
+    if (playerInvincible) {
+        ctx.strokeStyle = "#ff6666";
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            player.x + player.width / 2,
+            player.y + player.height / 2,
+            27,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.stroke();
+    }
 }
 
 // ============================================
@@ -1070,32 +1187,18 @@ function drawMasterBeat() {
     ctx.save();
 
     ctx.fillStyle = "rgba(8, 18, 12, 0.82)";
-    ctx.fillRect(
-        centerX - 118,
-        8,
-        236,
-        72
-    );
+    ctx.fillRect(centerX - 118, 8, 236, 72);
 
     ctx.strokeStyle = "#c99a4b";
     ctx.lineWidth = 2;
 
-    ctx.strokeRect(
-        centerX - 118,
-        8,
-        236,
-        72
-    );
+    ctx.strokeRect(centerX - 118, 8, 236, 72);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffe4a3";
     ctx.font = "bold 12px Arial";
 
-    ctx.fillText(
-        "MASTER BEAT",
-        centerX,
-        24
-    );
+    ctx.fillText("MASTER BEAT", centerX, 24);
 
     for (let i = 0; i < 4; i++) {
         const x = centerX - 66 + i * 44;
@@ -1103,8 +1206,7 @@ function drawMasterBeat() {
         const active = i === masterBeatIndex;
 
         const inWindow =
-            active &&
-            masterBeatElapsed <= beatWindow;
+            active && masterBeatElapsed <= beatWindow;
 
         ctx.beginPath();
 
@@ -1118,9 +1220,7 @@ function drawMasterBeat() {
 
         ctx.fillStyle = inWindow
             ? "#58ff91"
-            : active
-                ? "#d9a441"
-                : "#536052";
+            : active ? "#d9a441" : "#536052";
 
         ctx.fill();
 
@@ -1131,11 +1231,7 @@ function drawMasterBeat() {
         ctx.fillStyle = "#ffffff";
         ctx.font = "10px Arial";
 
-        ctx.fillText(
-            String(i + 1),
-            x,
-            69
-        );
+        ctx.fillText(String(i + 1), x, 69);
     }
 
     ctx.restore();
@@ -1153,12 +1249,9 @@ function drawTimingFeedback() {
     ctx.textAlign = "center";
     ctx.font = "bold 17px Arial";
 
-    const success =
-        timingFeedback.indexOf("PERFECT") === 0;
+    const success = timingFeedback.indexOf("PERFECT") === 0;
 
-    ctx.fillStyle = success
-        ? "#76ff9b"
-        : "#ffd36b";
+    ctx.fillStyle = success ? "#76ff9b" : "#ffd36b";
 
     ctx.fillText(
         timingFeedback,
@@ -1170,12 +1263,11 @@ function drawTimingFeedback() {
 }
 
 // ============================================
-// PHASE 18 - DRAW TWO LAP-HANDS
+// DRAW LAP-HANDS
 // ============================================
 
-function drawHand(relay, angle, length, color, width) {
-    const radians =
-        (angle - 90) * Math.PI / 180;
+function drawHand(angle, length, color, width) {
+    const radians = (angle - 90) * Math.PI / 180;
 
     const endX = Math.cos(radians) * length;
     const endY = Math.sin(radians) * length;
@@ -1190,99 +1282,53 @@ function drawHand(relay, angle, length, color, width) {
     ctx.stroke();
 
     ctx.beginPath();
-
-    ctx.arc(
-        endX,
-        endY,
-        4,
-        0,
-        Math.PI * 2
-    );
+    ctx.arc(endX, endY, 4, 0, Math.PI * 2);
 
     ctx.fillStyle = color;
     ctx.fill();
 }
 
+// ============================================
+// DRAW RELAYS
+// ============================================
+
 function drawRelays() {
     relays.forEach((relay, index) => {
         ctx.save();
-
         ctx.translate(relay.x, relay.y);
 
-        // RELAY BODY
         ctx.beginPath();
+        ctx.arc(0, 0, 31, 0, Math.PI * 2);
 
-        ctx.arc(
-            0,
-            0,
-            31,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fillStyle = relay.synced
-            ? "#4caf50"
-            : "#d99b38";
-
+        ctx.fillStyle = relay.synced ? "#4caf50" : "#d99b38";
         ctx.fill();
 
         ctx.strokeStyle = "#fff0c0";
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        // INNER CIRCLE
         ctx.beginPath();
-
-        ctx.arc(
-            0,
-            0,
-            5,
-            0,
-            Math.PI * 2
-        );
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
 
         ctx.fillStyle = "#ffffff";
         ctx.fill();
 
-        // HAND A
-        drawHand(
-            relay,
-            relay.handA,
-            23,
-            "#ffffff",
-            4
-        );
-
-        // HAND B
-        drawHand(
-            relay,
-            relay.handB,
-            17,
-            "#43e5ff",
-            3
-        );
+        drawHand(relay.handA, 23, "#ffffff", 4);
+        drawHand(relay.handB, 17, "#43e5ff", 3);
 
         ctx.restore();
 
-        // RELAY INFORMATION
         ctx.textAlign = "center";
-
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 14px Arial";
 
-        ctx.fillText(
-            "R" + (index + 1),
-            relay.x,
-            relay.y + 48
-        );
+        ctx.fillText("R" + (index + 1), relay.x, relay.y + 48);
 
         ctx.font = "11px Arial";
-
         ctx.fillStyle = "#ffffff";
 
         ctx.fillText(
-            "A: " + relay.handA +
-            "° / " + relay.targetA + "°",
+            "A: " + relay.handA + "° / " + relay.targetA + "°",
             relay.x,
             relay.y + 62
         );
@@ -1290,8 +1336,7 @@ function drawRelays() {
         ctx.fillStyle = "#43e5ff";
 
         ctx.fillText(
-            "B: " + relay.handB +
-            "° / " + relay.targetB + "°",
+            "B: " + relay.handB + "° / " + relay.targetB + "°",
             relay.x,
             relay.y + 75
         );
@@ -1305,25 +1350,12 @@ function drawRelays() {
             relay.y + 89
         );
 
-        // PHASE 19 - EMP HAND LOCK INDICATOR
-        if (
-            empActive &&
-            empLockedRelay === index
-        ) {
-            ctx.save();
-
-            ctx.fillStyle = "rgba(255, 0, 0, 0.28)";
+        // EMP HAND LOCK
+        if (empActive && empLockedRelay === index) {
+            ctx.fillStyle = "rgba(255,0,0,0.28)";
 
             ctx.beginPath();
-
-            ctx.arc(
-                relay.x,
-                relay.y,
-                39,
-                0,
-                Math.PI * 2
-            );
-
+            ctx.arc(relay.x, relay.y, 39, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.fillStyle = "#ff7777";
@@ -1334,20 +1366,13 @@ function drawRelays() {
                 relay.x,
                 relay.y - 42
             );
-
-            ctx.restore();
         }
 
-        // SYNCHRONIZED INDICATOR
         if (relay.synced) {
             ctx.fillStyle = "#a8ff9c";
             ctx.font = "bold 13px Arial";
 
-            ctx.fillText(
-                "✓ SYNCED",
-                relay.x,
-                relay.y - 42
-            );
+            ctx.fillText("✓ SYNCED", relay.x, relay.y - 42);
         }
     });
 }
@@ -1359,55 +1384,26 @@ function drawRelays() {
 function drawControlGuide() {
     ctx.save();
 
-    ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
-
-    ctx.fillRect(
-        12,
-        10,
-        205,
-        94
-    );
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(12, 10, 205, 94);
 
     ctx.fillStyle = "#f5d58a";
     ctx.font = "bold 12px Arial";
     ctx.textAlign = "left";
 
-    ctx.fillText(
-        "SPLIT LAP-HAND CONTROLS",
-        22,
-        29
-    );
+    ctx.fillText("SPLIT LAP-HAND CONTROLS", 22, 29);
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "11px Arial";
 
-    ctx.fillText(
-        "Q  - Rotate Hand A",
-        22,
-        48
-    );
+    ctx.fillText("Q - Rotate Hand A", 22, 48);
 
     ctx.fillStyle = "#43e5ff";
-
-    ctx.fillText(
-        "E  - Rotate Hand B",
-        22,
-        64
-    );
+    ctx.fillText("E - Rotate Hand B", 22, 64);
 
     ctx.fillStyle = "#ffffff";
-
-    ctx.fillText(
-        "WASD / Arrows - Move",
-        22,
-        80
-    );
-
-    ctx.fillText(
-        "P - Pause",
-        22,
-        96
-    );
+    ctx.fillText("WASD / Arrows - Move", 22, 80);
+    ctx.fillText("P - Pause", 22, 96);
 
     ctx.restore();
 }
@@ -1418,6 +1414,8 @@ function drawControlGuide() {
 
 function drawObstacles() {
     obstacles.forEach(obstacle => {
+        ctx.save();
+
         ctx.fillStyle = "#777777";
 
         ctx.fillRect(
@@ -1445,7 +1443,57 @@ function drawObstacles() {
             obstacle.x + obstacle.width / 2,
             obstacle.y + 28
         );
+
+        // PHASE 20 - WARNING BORDER
+        const playerNear =
+            Math.abs(
+                (player.x + player.width / 2) -
+                (obstacle.x + obstacle.width / 2)
+            ) < 145 &&
+            Math.abs(
+                (player.y + player.height / 2) -
+                (obstacle.y + obstacle.height / 2)
+            ) < 90;
+
+        if (playerNear) {
+            ctx.strokeStyle = "#ff4444";
+            ctx.lineWidth = 3;
+
+            ctx.strokeRect(
+                obstacle.x - 5,
+                obstacle.y - 5,
+                obstacle.width + 10,
+                obstacle.height + 10
+            );
+        }
+
+        ctx.restore();
     });
+}
+
+// ============================================
+// PHASE 20 - WARNING DISPLAY
+// ============================================
+
+function drawHopperWarning() {
+    if (!hopperWarning || level !== 2) return;
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(255,0,0,0.17)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#ff5555";
+    ctx.font = "bold 23px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(
+        "⚠ HOPPER APPROACHING! MOVE AWAY!",
+        canvas.width / 2,
+        155
+    );
+
+    ctx.restore();
 }
 
 // ============================================
@@ -1453,52 +1501,28 @@ function drawObstacles() {
 // ============================================
 
 function drawEMP() {
-
-    // WARNING EFFECT
     if (empWarning) {
-        ctx.fillStyle = "rgba(255, 160, 0, 0.18)";
-
-        ctx.fillRect(
-            0,
-            0,
-            canvas.width,
-            canvas.height
-        );
+        ctx.fillStyle = "rgba(255,160,0,0.18)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         ctx.fillStyle = "#ffcc00";
         ctx.font = "bold 25px Arial";
         ctx.textAlign = "center";
 
-        ctx.fillText(
-            "⚡ EMP WARNING ⚡",
-            canvas.width / 2,
-            125
-        );
+        ctx.fillText("⚡ EMP WARNING ⚡", canvas.width / 2, 125);
     }
 
-    // ACTIVE EMP EFFECT
     if (empActive) {
-        ctx.fillStyle = "rgba(0, 100, 255, 0.15)";
-
-        ctx.fillRect(
-            0,
-            0,
-            canvas.width,
-            canvas.height
-        );
+        ctx.fillStyle = "rgba(0,100,255,0.15)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         ctx.fillStyle = "#8adfff";
         ctx.font = "bold 25px Arial";
         ctx.textAlign = "center";
 
-        ctx.fillText(
-            "⚡ EMP PULSE ACTIVE ⚡",
-            canvas.width / 2,
-            125
-        );
+        ctx.fillText("⚡ EMP PULSE ACTIVE ⚡", canvas.width / 2, 125);
     }
 
-    // RECOVERY EFFECT
     if (
         !empActive &&
         !empWarning &&
@@ -1521,47 +1545,39 @@ function drawEMP() {
 // ============================================
 
 function drawEndScreen(title, message) {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.8)";
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
+    ctx.fillStyle = "rgba(0,0,0,0.8)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.textAlign = "center";
 
     ctx.fillStyle = "#f5c45e";
     ctx.font = "bold 40px Arial";
 
-    ctx.fillText(
-        title,
-        canvas.width / 2,
-        220
-    );
+    ctx.fillText(title, canvas.width / 2, 200);
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "20px Arial";
 
-    ctx.fillText(
-        message,
-        canvas.width / 2,
-        270
-    );
+    ctx.fillText(message, canvas.width / 2, 250);
 
     ctx.font = "17px Arial";
 
     ctx.fillText(
         "Final Score: " + score,
         canvas.width / 2,
-        320
+        300
+    );
+
+    ctx.fillText(
+        "Hopper Collisions: " + collisionCount,
+        canvas.width / 2,
+        335
     );
 
     ctx.fillText(
         "Press ENTER or click RESTART to play again",
         canvas.width / 2,
-        370
+        390
     );
 }
 
@@ -1570,24 +1586,14 @@ function drawEndScreen(title, message) {
 // ============================================
 
 function drawPauseScreen() {
-    ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
-
-    ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
+    ctx.fillStyle = "rgba(0,0,0,0.7)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.fillStyle = "#f5c45e";
     ctx.font = "bold 42px Arial";
     ctx.textAlign = "center";
 
-    ctx.fillText(
-        "GAME PAUSED",
-        canvas.width / 2,
-        260
-    );
+    ctx.fillText("GAME PAUSED", canvas.width / 2, 260);
 
     ctx.fillStyle = "white";
     ctx.font = "18px Arial";
@@ -1639,9 +1645,7 @@ function togglePause() {
         !gameRunning ||
         gameOver ||
         gameWon
-    ) {
-        return;
-    }
+    ) return;
 
     isPaused = !isPaused;
 
@@ -1692,13 +1696,11 @@ function handleKeyDown(event) {
         return;
     }
 
-    // HAND A
     if (lowerKey === "q" && !event.repeat) {
         event.preventDefault();
         rotateRelayHand("A");
     }
 
-    // HAND B
     if (lowerKey === "e" && !event.repeat) {
         event.preventDefault();
         rotateRelayHand("B");
@@ -1720,24 +1722,15 @@ function handleKeyUp(event) {
     const key = event.key;
     const lowerKey = key.toLowerCase();
 
-    if (key in keys) {
-        keys[key] = false;
-    }
+    if (key in keys) keys[key] = false;
 
     if (["w", "a", "s", "d"].includes(lowerKey)) {
         keys[lowerKey] = false;
     }
 }
 
-document.addEventListener(
-    "keydown",
-    handleKeyDown
-);
-
-document.addEventListener(
-    "keyup",
-    handleKeyUp
-);
+document.addEventListener("keydown", handleKeyDown);
+document.addEventListener("keyup", handleKeyUp);
 
 // ============================================
 // SELECT RELAY
@@ -1746,7 +1739,8 @@ document.addEventListener(
 function selectRelay(index) {
     if (
         index >= 0 &&
-        index < relays.length
+        index < relays.length &&
+        !relays[index].synced
     ) {
         selectedRelay = index;
 
@@ -1757,38 +1751,26 @@ function selectRelay(index) {
 
 // ============================================
 // MOUSE CONTROLS
-// CLICK A RELAY TO SELECT IT
 // ============================================
 
-canvas.addEventListener("click", function (event) {
-    if (
-        !gameStarted ||
-        !gameRunning ||
-        isPaused
-    ) {
-        return;
-    }
+canvas.addEventListener("click", function(event) {
+    if (!gameStarted || !gameRunning || isPaused) return;
 
     const rect = canvas.getBoundingClientRect();
 
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
 
-    const mouseX =
-        (event.clientX - rect.left) * scaleX;
-
-    const mouseY =
-        (event.clientY - rect.top) * scaleY;
+    const mouseX = (event.clientX - rect.left) * scaleX;
+    const mouseY = (event.clientY - rect.top) * scaleY;
 
     let nearest = -1;
     let shortestDistance = 45;
 
     relays.forEach((relay, index) => {
-        const dx = mouseX - relay.x;
-        const dy = mouseY - relay.y;
-
-        const distance = Math.sqrt(
-            dx * dx + dy * dy
+        const distance = Math.hypot(
+            mouseX - relay.x,
+            mouseY - relay.y
         );
 
         if (distance < shortestDistance) {
@@ -1810,43 +1792,26 @@ canvas.addEventListener("click", function (event) {
 // BUTTON EVENTS
 // ============================================
 
-pauseButton.addEventListener(
-    "click",
-    togglePause
-);
+pauseButton.addEventListener("click", togglePause);
 
-restartButton.addEventListener(
-    "click",
-    function () {
-        restartLevel();
+restartButton.addEventListener("click", restartLevel);
+
+level2Button.addEventListener("click", function() {
+    if (!level2Unlocked) {
+        statusText.textContent =
+            "Complete Level 1 first to unlock Level 2!";
+        return;
     }
-);
 
-level2Button.addEventListener(
-    "click",
-    function () {
-        if (!level2Unlocked) {
-            statusText.textContent =
-                "Complete Level 1 first to unlock Level 2!";
-            return;
-        }
-
-        startLevel2();
-    }
-);
+    startLevel2();
+});
 
 // ============================================
 // GAME UPDATE
 // ============================================
 
 function updateGame(deltaTime) {
-    if (
-        !gameStarted ||
-        !gameRunning ||
-        isPaused
-    ) {
-        return;
-    }
+    if (!gameStarted || !gameRunning || isPaused) return;
 
     updatePlayer(deltaTime);
     updateMasterBeat(deltaTime);
@@ -1855,11 +1820,12 @@ function updateGame(deltaTime) {
     if (gameOver || gameWon) return;
 
     updateEMP(deltaTime);
+
+    updateDifficulty();
     updateObstacles(deltaTime);
 
-    if (invulnerabilityTime > 0) {
-        invulnerabilityTime -= deltaTime;
-    }
+    updateDamageRecovery(deltaTime);
+    updateHopperWarning();
 
     checkObstacleCollision();
 
@@ -1881,6 +1847,8 @@ function drawGame() {
 
     drawRelays();
     drawObstacles();
+    drawHopperWarning();
+
     drawPlayer();
     drawEMP();
 
@@ -1933,6 +1901,8 @@ function initializeGame() {
     createLevel1Relays();
 
     lockLevel2();
+    resetEMP();
+    resetPhase20();
 
     updateHUD();
     drawGame();

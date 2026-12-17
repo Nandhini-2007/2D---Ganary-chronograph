@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,92 +9,92 @@
 </head>
 <body>
 
-    <header class="game-header">
-        <h1>🌾 GRANARY CHRONOGRAPH</h1>
-        <p>Synchronize the relays. Avoid the obstacles. Complete both levels!</p>
-    </header>
+<header class="game-header">
+    <h1>🌾 GRANARY CHRONOGRAPH</h1>
+    <p>Synchronize the relays. Avoid the obstacles. Complete both levels!</p>
+</header>
 
-    <!-- START SCREEN -->
-    <section id="startScreen" class="start-screen">
-        <h2>🌾 GRANARY CHRONOGRAPH</h2>
-        <p>Welcome to the Granary Chronograph challenge!</p>
-        <p>Synchronize all three relays and avoid the clogged auger hoppers.</p>
-        <button id="startButton">▶ START GAME</button>
-    </section>
+<section id="startScreen" class="start-screen">
+    <h2>🌾 GRANARY CHRONOGRAPH</h2>
+    <p>Welcome to the Granary Chronograph challenge!</p>
+    <p>Synchronize all three relays and avoid the clogged auger hoppers.</p>
+    <button id="startButton">▶ START GAME</button>
+</section>
 
-    <!-- GAME INFORMATION -->
-    <section class="game-info">
-        <div class="info-card">
-            <span>LEVEL</span>
-            <strong id="level">1</strong>
-        </div>
+<section class="game-info">
+    <div class="info-card">
+        <span>LEVEL</span>
+        <strong id="level">1</strong>
+    </div>
+    <div class="info-card">
+        <span>SCORE</span>
+        <strong id="score">0</strong>
+    </div>
+    <div class="info-card">
+        <span>TIME</span>
+        <strong id="timer">120</strong>
+    </div>
+    <div class="info-card">
+        <span>RELAYS</span>
+        <strong id="relayCount">0 / 3</strong>
+    </div>
+    <div class="info-card">
+        <span>COLLISIONS</span>
+        <strong id="damageCount">0</strong>
+    </div>
+    <div class="info-card">
+        <span>DIFFICULTY</span>
+        <strong id="difficulty">1.0x</strong>
+    </div>
+</section>
 
-        <div class="info-card">
-            <span>SCORE</span>
-            <strong id="score">0</strong>
-        </div>
+<section class="progress-section">
+    <label>Time remaining</label>
+    <div class="progress-track">
+        <div id="timerBar" class="progress-fill"></div>
+    </div>
 
-        <div class="info-card">
-            <span>TIME</span>
-            <strong id="timer">120</strong>
-        </div>
+    <label>Relay synchronization</label>
+    <div class="progress-track">
+        <div id="relayBar" class="progress-fill relay-fill"></div>
+    </div>
+</section>
 
-        <div class="info-card">
-            <span>RELAYS</span>
-            <strong id="relayCount">0 / 3</strong>
-        </div>
-    </section>
+<section class="status-panel">
+    <p id="status">Click START GAME to begin.</p>
+    <p id="empStatus">EMP: Inactive</p>
+    <p id="phase20Status">Hopper Safety: Ready</p>
+</section>
 
-    <!-- PROGRESS -->
-    <section class="progress-section">
-        <label>Time remaining</label>
-        <div class="progress-track">
-            <div id="timerBar" class="progress-fill"></div>
-        </div>
+<canvas id="gameCanvas" width="900" height="550"></canvas>
 
-        <label>Relay synchronization</label>
-        <div class="progress-track">
-            <div id="relayBar" class="progress-fill relay-fill"></div>
-        </div>
-    </section>
+<section class="tutorial-panel">
+    <h3 id="tutorialTitle">Mission Instructions</h3>
+    <p id="tutorialText">Start the game to begin your mission.</p>
+    <p id="tutorialProgress">Tutorial: Not started</p>
+</section>
 
-    <!-- STATUS -->
-    <section class="status-panel">
-        <p id="status">Click START GAME to begin.</p>
-        <p id="empStatus">EMP: Inactive</p>
-    </section>
+<section class="controls-panel">
+    <h3>🎮 Game Controls</h3>
+    <p><strong>W A S D</strong> or <strong>Arrow Keys</strong> – Move player</p>
+    <p><strong>Q</strong> – Rotate Hand A</p>
+    <p><strong>E</strong> – Rotate Hand B</p>
+    <p><strong>Mouse Click</strong> – Select a relay</p>
+    <p><strong>1 / 2 / 3</strong> – Select a relay</p>
+    <p><strong>P</strong> – Pause or resume</p>
+    <p><strong>Enter</strong> – Restart after winning or losing</p>
+</section>
 
-    <!-- GAME CANVAS -->
-    <canvas id="gameCanvas" width="900" height="550"></canvas>
+<section class="level-controls">
+    <button id="pauseButton">⏸ PAUSE</button>
+    <button id="restartButton">↻ RESTART</button>
+    <button id="level2Button" disabled>🔒 LEVEL 2 LOCKED</button>
+</section>
 
-    <!-- TUTORIAL -->
-    <section class="tutorial-panel">
-        <h3 id="tutorialTitle">Mission Instructions</h3>
-        <p id="tutorialText">Start the game to begin your mission.</p>
-        <p id="tutorialProgress">Tutorial: Not started</p>
-    </section>
-
-    <!-- CONTROLS -->
-    <section class="controls-panel">
-        <h3>🎮 Game Controls</h3>
-        <p><strong>W A S D</strong> or <strong>Arrow Keys</strong> – Move player</p>
-        <p><strong>Mouse Click</strong> – Activate a nearby relay</p>
-        <p><strong>Spacebar</strong> – Activate nearest relay</p>
-        <p><strong>1 / 2 / 3</strong> – Select a relay</p>
-        <p><strong>P</strong> – Pause or resume</p>
-        <p><strong>Enter</strong> – Restart after winning or losing</p>
-    </section>
-
-    <!-- GAME BUTTONS -->
-    <section class="level-controls">
-        <button id="pauseButton">⏸ PAUSE</button>
-        <button id="restartButton">↻ RESTART</button>
-        <button id="level2Button" disabled>🔒 LEVEL 2 LOCKED</button>
-    </section>
-
-    <script src="game.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
+
 
 
 

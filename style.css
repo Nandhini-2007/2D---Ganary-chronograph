@@ -1,3 +1,4 @@
+
 * {
     margin: 0;
     padding: 0;
@@ -36,7 +37,7 @@ body {
     background: linear-gradient(135deg, #263b2b, #17271d);
     border: 3px solid #d6a45d;
     border-radius: 15px;
-    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 5px 20px rgba(0,0,0,0.4);
 }
 
 .start-screen h2 {
@@ -75,27 +76,27 @@ body {
     max-width: 900px;
     margin: 20px auto;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
 }
 
 .info-card {
     background: #263b2b;
     border: 1px solid #a77a43;
     border-radius: 10px;
-    padding: 15px;
+    padding: 13px 5px;
     text-align: center;
 }
 
 .info-card span {
     display: block;
     color: #d6a45d;
-    font-size: 13px;
+    font-size: 12px;
     margin-bottom: 8px;
 }
 
 .info-card strong {
-    font-size: 23px;
+    font-size: 21px;
 }
 
 /* PROGRESS */
@@ -146,6 +147,15 @@ body {
 
 .status-panel p {
     margin: 5px;
+    line-height: 1.5;
+}
+
+#empStatus {
+    color: #82dfff;
+}
+
+#phase20Status {
+    color: #a8ff9c;
 }
 
 /* CANVAS */
@@ -159,7 +169,7 @@ body {
     background: #17271d;
     border: 4px solid #d6a45d;
     border-radius: 12px;
-    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 5px 20px rgba(0,0,0,0.4);
 }
 
 /* TUTORIAL AND CONTROLS */
@@ -212,17 +222,12 @@ body {
     transform: translateY(-2px);
 }
 
-/* LOCKED LEVEL 2 */
-
 #level2Button:disabled {
     background: #555555;
     color: #cccccc;
     cursor: not-allowed;
     opacity: 0.7;
-    transform: none;
 }
-
-/* UNLOCKED LEVEL 2 */
 
 #level2Button:not(:disabled) {
     background: #4caf50;
@@ -235,13 +240,13 @@ body {
 
 /* MOBILE */
 
-@media screen and (max-width: 600px) {
+@media screen and (max-width: 700px) {
     body {
         padding: 8px;
     }
 
     .game-info {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(3, 1fr);
     }
 
     .game-header h1 {
@@ -256,3 +261,4 @@ body {
         width: 90%;
     }
 }
+
